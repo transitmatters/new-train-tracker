@@ -28,6 +28,12 @@ docker build -t new-train-tracker -f Containerfile .
 docker run --net=host -e MBTA_V3_API_KEY=your_key_here new-train-tracker
 ```
 
+Images are also published to GitHub Container Registry, so you can skip the build step. `latest` tracks `main`, and each release is tagged with its version (e.g. `:2.7.0`):
+
+```bash
+docker run --net=host -e MBTA_V3_API_KEY=your_key_here ghcr.io/transitmatters/new-train-tracker:latest
+```
+
 The app will be available at [http://localhost:5173/](http://localhost:5173/)
 
 ### Testing
