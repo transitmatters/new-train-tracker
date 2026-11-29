@@ -8,6 +8,12 @@ on:
     branches:
       - main
 
+# Only one deploy may touch the CloudFormation stack at a time. Back-to-back
+# merges queue up; intermediate pending runs are superseded by the newest.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
