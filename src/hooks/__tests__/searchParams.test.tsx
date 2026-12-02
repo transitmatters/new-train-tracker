@@ -54,7 +54,16 @@ describe('useCategorySearchParam', () => {
         });
 
         it('reads an in-season category out of the query string', () => {
-            jest.useFakeTimers({ now: new Date(2026, 5, 15) });
+            jest.useFakeTimers({ now: new Date(2026, 11, 15) });
+            const { result } = renderHookWithProviders(() => useCategorySearchParam(), {
+                route: '/?category=holiday',
+            });
+
+            expect(result.current[0]).toBe('holiday');
+        });
+
+        it('reads the pride category in any month', () => {
+            jest.useFakeTimers({ now: new Date(2026, 11, 15) });
             const { result } = renderHookWithProviders(() => useCategorySearchParam(), {
                 route: '/?category=pride',
             });

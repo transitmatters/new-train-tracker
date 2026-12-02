@@ -7,7 +7,7 @@ import { interpolateTrainOffset } from '../interpolation';
 import { PopoverContainerContext, prefersReducedMotion } from './util';
 import { TrainPopover } from './TrainPopover';
 import { Color, Route, Train } from '../types';
-import { isHolidaySeason, isPrideSeason } from '../seasons';
+import { isHolidaySeason } from '../seasons';
 
 const getSpringConfig = () => {
     if (prefersReducedMotion()) {
@@ -56,9 +56,8 @@ export const TrainDisplay = ({
     onFocus: () => void;
     onBlur: () => void;
 }) => {
-    const { direction } = train;
-    // Wraps come off after the season, so only decorate cars while it's in season
-    const isPrideCar = train.isPrideCar && isPrideSeason();
+    const { direction, isPrideCar } = train;
+    // Holiday wraps come off after the season, so only decorate them while it's in season
     const isHolidayCar = train.isHolidayCar && isHolidaySeason();
 
     const { pathInterpolator, stations } = route;
