@@ -1,4 +1,4 @@
-import { isCategoryInSeason, isHolidaySeason, isPrideSeason } from '../seasons';
+import { isCategoryInSeason, isHolidaySeason } from '../seasons';
 
 // Month is 0-indexed, as with the Date constructor.
 const inMonth = (month: number) => new Date(2026, month, 15);
@@ -20,29 +20,16 @@ describe('isHolidaySeason', () => {
     });
 });
 
-describe('isPrideSeason', () => {
-    it.each([4, 5, 6])('is in season for month %i', (month) => {
-        expect(isPrideSeason(inMonth(month))).toBe(true);
-    });
-
-    it.each([3, 7, 11])('is out of season for month %i', (month) => {
-        expect(isPrideSeason(inMonth(month))).toBe(false);
-    });
-});
-
 describe('isCategoryInSeason', () => {
-    it('always allows the non-seasonal categories', () => {
-        for (const month of [0, 3, 6, 9]) {
-            expect(isCategoryInSeason('new_vehicles', inMonth(month))).toBe(true);
-            expect(isCategoryInSeason('old_vehicles', inMonth(month))).toBe(true);
-            expect(isCategoryInSeason('vehicles', inMonth(month))).toBe(true);
-        }
+    it.each([0, 3, 5, 9, 11])('always allows the year-round categories in month %i', (month) => {
+        expect(isCategoryInSeason('new_vehicles', inMonth(month))).toBe(true);
+        expect(isCategoryInSeason('old_vehicles', inMonth(month))).toBe(true);
+        expect(isCategoryInSeason('vehicles', inMonth(month))).toBe(true);
+        expect(isCategoryInSeason('pride', inMonth(month))).toBe(true);
     });
 
-    it('gates the seasonal categories by month', () => {
+    it('gates the holiday category by month', () => {
         expect(isCategoryInSeason('holiday', inMonth(11))).toBe(true);
         expect(isCategoryInSeason('holiday', inMonth(5))).toBe(false);
-        expect(isCategoryInSeason('pride', inMonth(5))).toBe(true);
-        expect(isCategoryInSeason('pride', inMonth(11))).toBe(false);
     });
 });
