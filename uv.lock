@@ -225,7 +225,7 @@ wheels = [
 
 [[package]]
 name = "datadog-lambda"
-version = "8.130.0"
+version = "8.131.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "datadog" },
@@ -234,9 +234,9 @@ dependencies = [
     { name = "urllib3" },
     { name = "wrapt" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/21/7c/3ebc40dbc53bed0a9c968732560a6e9377b4d27b1d5d84770ec678f96674/datadog_lambda-8.130.0.tar.gz", hash = "sha256:0f0750cf65a099e1fe8ea9ad9b694caf5b16ac457aed11d785a9c31457f42525", size = 53975, upload-time = "2026-10-21T19:22:11.44Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/3b/22956393087039feb22d3e73e2ab8c7fb2d3054602cbf6762d84e37aca6a/datadog_lambda-8.131.0.tar.gz", hash = "sha256:440bd261fec679b37a7adcf8c6159ce6a7ca265ef74e27b2c6c2b18e5605c704", size = 53368, upload-time = "2026-12-07T21:08:40.456Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/99/f0/0198c7167d8f08451c1bbe645944aa195bf641ec95fcb2e2045b849b1280/datadog_lambda-8.130.0-py3-none-any.whl", hash = "sha256:e313fdaaad92957351a627639c691564c8ae4e4355b0630feadf7682c09e5af5", size = 61750, upload-time = "2026-10-21T19:22:10.328Z" },
+    { url = "https://files.pythonhosted.org/packages/48/45/0640d0a192e7033319a86c0dd2d4adc23dba6e92e330e1ef37df8f6a6dbd/datadog_lambda-8.131.0-py3-none-any.whl", hash = "sha256:8b0f04d4f33300697dc4b0dbf135fdc5d028055a07c9c98c05c1fec0cf608a5a", size = 62091, upload-time = "2026-12-07T21:08:41.188Z" },
 ]
 
 [[package]]
@@ -483,7 +483,7 @@ dev = [
 requires-dist = [
     { name = "aiohttp", specifier = ">=3.14.3,<3.15.0" },
     { name = "boto3", specifier = ">=1.43.70,<1.45.0" },
-    { name = "datadog-lambda", specifier = ">=8.130.0,<8.131" },
+    { name = "datadog-lambda", specifier = ">=8.130.0,<8.132" },
     { name = "json-api-doc", specifier = "==0.15.0" },
     { name = "pytz", specifier = ">=2026.3.post1,<2027.0" },
     { name = "schedule", specifier = "==1.2.2" },
