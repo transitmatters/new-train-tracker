@@ -40,6 +40,19 @@ describe('useCommuterRail', () => {
         ).toEqual(expected);
     });
 
+    it('leaves out a train it cannot place and shows the rest', async () => {
+        mockFetchJson({
+            '/commuter-rail': [train, { ...train, vehicleId: '1800', latitude: null }],
+        });
+        const { result } = renderHookWithProviders(() => useCommuterRail(true, 'vehicles'));
+
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        expect(result.current.isUnavailable).toBe(false);
+        expect(
+            result.current.api.trainsByRoute['CR-Franklin'].map(({ vehicleId }) => vehicleId)
+        ).toEqual(['1853']);
+    });
+
     it('is unavailable when the request fails', async () => {
         mockFetchStatus(502);
         const { result } = renderHookWithProviders(() => useCommuterRail(true, 'vehicles'));

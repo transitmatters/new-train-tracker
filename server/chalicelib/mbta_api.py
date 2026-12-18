@@ -285,6 +285,14 @@ async def commuter_rail_with_expiry():
         stop = vehicle.get("stop")
         if not trip or not stop or not vehicle.get("route"):
             continue
+        # Without these there's nowhere to draw the train, and the app would reject it
+        if (
+            vehicle.get("latitude") is None
+            or vehicle.get("longitude") is None
+            or vehicle.get("direction_id") not in (0, 1)
+            or vehicle.get("current_status") not in ("IN_TRANSIT_TO", "INCOMING_AT", "STOPPED_AT")
+        ):
+            continue
 
         holiday_set = next((cars for cars in holiday_sets if vehicle["label"] in cars), None)
         station_ids = [parent_station_id(trip_stop) for trip_stop in trip.get("stops") or []]

@@ -37,10 +37,16 @@ const getCommuterRailTrains = async (): Promise<CommuterRailTrain[]> => {
         throw new Error(`Failed to fetch Commuter Rail trains: ${res.status} ${res.statusText}`);
     }
     const data: unknown = await res.json();
-    if (!Array.isArray(data) || !data.every(isCommuterRailTrain)) {
+    if (!Array.isArray(data)) {
         throw new Error('Invalid Commuter Rail data received');
     }
-    return data;
+    // One train the MBTA sent oddly shouldn't hide the rest. If none are usable, though, the
+    // format has changed, and that shouldn't look like no trains running.
+    const trains = data.filter(isCommuterRailTrain);
+    if (data.length > 0 && trains.length === 0) {
+        throw new Error('Invalid Commuter Rail data received');
+    }
+    return trains;
 };
 
 // Positions are only polled while the CR tab is open. The rest of the time this just keeps the

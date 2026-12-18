@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { commuterRailGroups } from '../../commuterRail';
@@ -57,7 +57,27 @@ export const useLineView = ({
     showAllGroups,
 }: LineViewOptions) => {
     const [, setSearchParams] = useSearchParams();
+    // The group picked, or else the one opened on, so it doesn't change under the user as trains
+    // come and go. The one opened on is kept per category: the holiday train may be elsewhere.
     const [groupId, setGroupId] = useState<GroupId>();
+    const [openedOn, setOpenedOn] = useState<{ category: VehicleCategory; id: GroupId }>();
+    const crCategory = category === 'holiday' ? 'holiday' : 'vehicles';
+    const busyGroup = commuterRailGroups.find(
+        ({ line }) => countTrains(line, commuterRail.api) > 0
+    );
+    const keptGroupId = groupId ?? (openedOn?.category === crCategory ? openedOn.id : undefined);
+    const isChoosingGroup =
+        selectedLine.name === 'CR' &&
+        !showAllGroups &&
+        !keptGroupId &&
+        !commuterRail.isLoading &&
+        !commuterRail.isUnavailable;
+
+    useEffect(() => {
+        if (isChoosingGroup && busyGroup) {
+            setOpenedOn({ category: crCategory, id: busyGroup.id });
+        }
+    }, [isChoosingGroup, busyGroup, crCategory]);
     const [selectedTrainId, setSelectedTrainId] = useState<string>();
 
     const getView = (line: Line): LineView => {
@@ -65,15 +85,13 @@ export const useLineView = ({
         if (line.name === 'CR') {
             const { api, isLoading, isUnavailable } = commuterRail;
             const status = isLoading ? 'loading' : isUnavailable ? 'unavailable' : 'ready';
-            const crCategory = category === 'holiday' ? 'holiday' : 'vehicles';
             if (showAllGroups) {
                 const count = countTrains(line, api);
                 return { line, api, status, category: crCategory, count, onSelectTrain };
             }
-            const busyGroup = commuterRailGroups.find(({ line }) => countTrains(line, api) > 0);
             // Until one is picked, open on a group with trains. There may only be one holiday train.
             const group =
-                commuterRailGroups.find(({ id }) => id === groupId) ??
+                commuterRailGroups.find(({ id }) => id === keptGroupId) ??
                 busyGroup ??
                 commuterRailGroups[0];
             return {

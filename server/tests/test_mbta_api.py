@@ -231,7 +231,7 @@ async def test_pride_flag_is_true_for_a_listed_car(monkeypatch):
 # ---------------------------------------------------------------------------
 
 
-def parse_commuter_rail_vehicle(label, trip=True, stop=True):
+def parse_commuter_rail_vehicle(label, trip=True, stop=True, **attributes):
     """One vehicle as the MBTA API sends it, run through the real JSON:API parser."""
 
     def ref(type_, id_):
@@ -252,6 +252,7 @@ def parse_commuter_rail_vehicle(label, trip=True, stop=True):
                         "latitude": 42.3484,
                         "longitude": -71.0714,
                         "updated_at": "2026-12-18T08:10:38-05:00",
+                        **attributes,
                     },
                     "relationships": {
                         "route": ref("route", "CR-Franklin"),
@@ -325,6 +326,18 @@ async def test_commuter_rail_flags_a_holiday_set_by_either_number(monkeypatch, l
 
     assert train["isHolidayCar"] is True
     assert train["label"] == "1060 / 1800"
+
+
+@pytest.mark.parametrize(
+    "attributes", [{"latitude": None}, {"longitude": None}, {"direction_id": None}, {"current_status": "UNKNOWN"}]
+)
+async def test_commuter_rail_skips_a_vehicle_it_cannot_place(monkeypatch, attributes):
+    vehicles = parse_commuter_rail_vehicle("1853", **attributes)
+    monkeypatch.setattr(mbta_api, "getV3_with_expiry", FakeGetV3WithExpiry(result=vehicles))
+
+    trains, _ = await mbta_api.commuter_rail_with_expiry()
+
+    assert trains == []
 
 
 @pytest.mark.parametrize("missing", [{"trip": False}, {"stop": False}])

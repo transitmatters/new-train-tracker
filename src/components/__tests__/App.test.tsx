@@ -52,17 +52,24 @@ const holidayTrain = {
     speed: null,
 };
 
-const mockApi = (trains: unknown[], lastSeen = {}) =>
-    mockFetchJson({
+const mockApi = (trains: unknown[], lastSeen = {}, commuterRail: unknown[] = [holidayTrain]) => {
+    // Read on every request, so a test can change what the next poll gets
+    const routes: Record<string, unknown> = {
         ...Object.fromEntries(routeIds.map((id) => [`/stops/${id}`, stations])),
         [`/trains/${routeIds.join(',')}`]: trains,
         [`/routes/${routeIds.join(',')}`]: routeIds.map((id) => ({
             id,
             directionDestinations: ['Forest Hills', 'Oak Grove'],
         })),
-        '/commuter-rail': [holidayTrain],
+        '/commuter-rail': commuterRail,
         '/last_seen.json': lastSeen,
-    });
+    };
+    mockFetchJson(routes);
+    return routes;
+};
+
+const renderCommuterRail = () =>
+    renderWithProviders(<App />, { route: '/?line=CR&category=vehicles' });
 
 describe('App', () => {
     beforeEach(() => {
@@ -151,6 +158,36 @@ describe('App', () => {
             'true'
         );
         expect(screen.queryByRole('button', { name: 'Pride' })).not.toBeInTheDocument();
+    });
+
+    it('stays on the part of the Commuter Rail it opened on when its trains finish', async () => {
+        const routes = mockApi([]);
+        const { container } = renderCommuterRail();
+        await waitFor(() => expect(container.querySelector('.train')).toBeInTheDocument());
+        expect(screen.getByRole('button', { name: 'Old Colony' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+
+        routes['/commuter-rail'] = [
+            {
+                ...holidayTrain,
+                vehicleId: '1700',
+                label: '1700',
+                route: 'CR-Lowell',
+                isHolidayCar: false,
+            },
+        ];
+        await jest.advanceTimersByTimeAsync(16_000);
+
+        await waitFor(() =>
+            expect(screen.getByText(/No trains here right now/)).toBeInTheDocument()
+        );
+        expect(screen.getByRole('button', { name: 'Old Colony' })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        );
+        expect(screen.getByRole('button', { name: 'Go to Northside' })).toBeInTheDocument();
     });
 
     it('points to the holiday train from a part of the Commuter Rail without one', async () => {
