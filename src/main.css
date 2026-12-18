@@ -95,7 +95,8 @@ a {
     box-sizing: border-box;
     width: 100%;
     margin-top: auto;
-    padding-inline: var(--space-md);
+    /* Far enough below the map that it doesn't read as part of it */
+    padding: 1.5rem var(--space-md) 0;
     display: flex;
     flex-direction: column;
     align-items: center;
