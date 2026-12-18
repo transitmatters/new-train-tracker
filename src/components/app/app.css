@@ -546,6 +546,33 @@ html:has(.app-scroll[data-selected='true']) {
     }
 }
 
+/* Snow on the holiday page: above the map, under the header, sheets and donate bar */
+.app-snow {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.app-snow span {
+    position: absolute;
+    top: -10px;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    border-radius: 50%;
+    background: white;
+    opacity: var(--opacity);
+    animation: app-snow-fall var(--duration) linear var(--delay) infinite;
+}
+
+@keyframes app-snow-fall {
+    to {
+        transform: translate(var(--drift), calc(100vh + 20px));
+    }
+}
+
 /* About */
 .app-about {
     display: grid;
@@ -656,7 +683,8 @@ html:has(.app-scroll[data-selected='true']) {
     }
 
     /* Only over the map, not the panel */
-    .app-top::after {
+    .app-top::after,
+    .app-snow {
         right: var(--app-panel-width);
     }
 
@@ -795,5 +823,9 @@ html:has(.app-scroll[data-selected='true']) {
 @media (prefers-reduced-motion: reduce) {
     .app-sheet {
         transition: none;
+    }
+
+    .app-snow {
+        display: none;
     }
 }

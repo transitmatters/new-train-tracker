@@ -15,6 +15,7 @@ import { CategoryFilter, GroupFilter } from './Filters';
 import { LineMap } from './LineMap';
 import { LINE_TITLES, pluralizeTrains } from './names';
 import { Sheet } from './Sheet';
+import { Snowfall } from './Snowfall';
 import { TrainDetails, TrainHeading } from './TrainDetails';
 import { TrainList } from './TrainList';
 import { countTrains, useLineView } from './useLineView';
@@ -88,6 +89,7 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                 <CategoryFilter view={view} />
                 {!isDesktop && <GroupFilter view={view} />}
             </header>
+            {view.category === 'holiday' && <Snowfall />}
             <main className="app-scroll" data-selected={!!selectedTrain}>
                 {isDesktop && <GroupFilter view={view} />}
                 {visibleGroups.length > 0 ? (

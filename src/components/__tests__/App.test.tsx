@@ -190,6 +190,19 @@ describe('App', () => {
         expect(screen.getByRole('button', { name: 'Go to Northside' })).toBeInTheDocument();
     });
 
+    it('snows on the holiday page only', async () => {
+        mockApi([orangeTrain]);
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        await waitFor(() => expect(container.querySelector('.train')).toBeInTheDocument());
+        expect(container.querySelector('.app-snow')).toBeNull();
+
+        await user.click(screen.getByRole('button', { name: 'Holiday' }));
+        expect(container.querySelector('.app-snow')).toBeInTheDocument();
+    });
+
     it('points to the holiday train from a part of the Commuter Rail without one', async () => {
         mockApi([]);
         const { container } = renderWithProviders(<App />, {
