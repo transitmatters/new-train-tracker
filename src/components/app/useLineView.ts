@@ -1,0 +1,133 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+
+import { commuterRailGroups } from '../../commuterRail';
+import { useCommuterRail } from '../../hooks/useCommuterRail';
+import { MBTAApiReady, MBTAApiResponse } from '../../hooks/useMbtaApi';
+import { Line, LineName, VehicleCategory } from '../../types';
+import { getTrainRoutePairsForLine } from '../util';
+import { ListedTrain, TrainGroup, useLineTrains } from './useLineTrains';
+
+type GroupId = (typeof commuterRailGroups)[number]['id'];
+
+interface LineViewOptions {
+    lines: Line[];
+    selectedLine: Line;
+    subwayApi: MBTAApiResponse;
+    commuterRail: ReturnType<typeof useCommuterRail>;
+    category: VehicleCategory;
+    // Keeps the Commuter Rail as one line, for screens with room for all of it
+    showAllGroups: boolean;
+}
+
+export interface LineView {
+    line: Line;
+    api: MBTAApiReady;
+    status: 'loading' | 'unavailable' | 'ready';
+    category: VehicleCategory;
+    count: number;
+    // Only the Commuter Rail is split into groups
+    group?: {
+        id: GroupId;
+        onSelect: (id: GroupId) => void;
+        // Where there are trains to see, if this group has none
+        busyGroup?: { id: GroupId; label: string };
+    };
+    selectedTrain?: ListedTrain;
+    onSelectTrain: (vehicleId: string | undefined) => void;
+}
+
+const EMPTY_API: MBTAApiReady = {
+    routesInfo: {},
+    stationsByRoute: {},
+    trainsByRoute: {},
+    isReady: true,
+};
+
+export const countTrains = (line: Line, api: MBTAApiReady) =>
+    getTrainRoutePairsForLine(api.trainsByRoute, line.routes).length;
+
+// What the current line has to show, and which of its trains is selected
+export const useLineView = ({
+    lines,
+    selectedLine,
+    subwayApi,
+    commuterRail,
+    category,
+    showAllGroups,
+}: LineViewOptions) => {
+    const [, setSearchParams] = useSearchParams();
+    const [groupId, setGroupId] = useState<GroupId>();
+    const [selectedTrainId, setSelectedTrainId] = useState<string>();
+
+    const getView = (line: Line): LineView => {
+        const onSelectTrain = setSelectedTrainId;
+        if (line.name === 'CR') {
+            const { api, isLoading, isUnavailable } = commuterRail;
+            const status = isLoading ? 'loading' : isUnavailable ? 'unavailable' : 'ready';
+            const crCategory = category === 'holiday' ? 'holiday' : 'vehicles';
+            if (showAllGroups) {
+                const count = countTrains(line, api);
+                return { line, api, status, category: crCategory, count, onSelectTrain };
+            }
+            const busyGroup = commuterRailGroups.find(({ line }) => countTrains(line, api) > 0);
+            // Until one is picked, open on a group with trains. There may only be one holiday train.
+            const group =
+                commuterRailGroups.find(({ id }) => id === groupId) ??
+                busyGroup ??
+                commuterRailGroups[0];
+            return {
+                line: group.line,
+                api,
+                status,
+                category: crCategory,
+                count: countTrains(group.line, api),
+                group: {
+                    id: group.id,
+                    busyGroup,
+                    onSelect: (id) => {
+                        setGroupId(id);
+                        setSelectedTrainId(undefined);
+                    },
+                },
+                onSelectTrain,
+            };
+        }
+        const api = subwayApi.isReady ? subwayApi : EMPTY_API;
+        return {
+            line,
+            api,
+            status: subwayApi.isReady ? 'ready' : 'loading',
+            category,
+            count: countTrains(line, api),
+            onSelectTrain,
+        };
+    };
+
+    const baseView = getView(selectedLine);
+    const groups: TrainGroup[] = useLineTrains(baseView.line, baseView.api);
+    const selectedTrain = groups
+        .flatMap(({ trains }) => trains)
+        .find(({ train }) => train.vehicleId === selectedTrainId);
+
+    const goToLine = (name: LineName) => {
+        setSelectedTrainId(undefined);
+        setSearchParams((params) => {
+            params.set('line', name);
+            return params;
+        });
+    };
+
+    return {
+        view: { ...baseView, selectedTrain },
+        groups,
+        goToLine,
+        // Counts for whole lines, where the view only has the current Commuter Rail group
+        counts: new Map(
+            lines.map((line) => [
+                line.name,
+                countTrains(line, line.name === 'CR' ? commuterRail.api : getView(line).api),
+            ])
+        ),
+    };
+};

@@ -29,6 +29,7 @@ def test_all_routes_registered():
         "/stops/{route_id}",
         "/routes/{route_ids_string}",
         "/predictions/{trip_id}/{stop_id}",
+        "/commuter-rail",
         "/healthcheck",
     }
 
@@ -67,6 +68,32 @@ def test_trains_route_is_not_cached_when_the_mbta_request_failed(monkeypatch):
         response = client.http.get("/trains/Red-A")
 
     # Otherwise one upstream blip would serve an empty map to every client.
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_commuter_rail_route_is_shared_cached(monkeypatch):
+    async def fake_commuter_rail():
+        return [{"vehicleId": "1800"}], time.time() + 8
+
+    monkeypatch.setattr(mbta_api, "commuter_rail_with_expiry", fake_commuter_rail)
+
+    with Client(chalice_app.app) as client:
+        response = client.http.get("/commuter-rail")
+
+    assert json.loads(response.body) == [{"vehicleId": "1800"}]
+    assert response.headers["Cache-Control"].startswith("public, max-age=5, s-maxage=")
+
+
+def test_commuter_rail_route_reports_an_mbta_failure(monkeypatch):
+    async def failing():
+        raise Exception("429 Too Many Requests")
+
+    monkeypatch.setattr(mbta_api, "commuter_rail_with_expiry", failing)
+
+    with Client(chalice_app.app) as client:
+        response = client.http.get("/commuter-rail")
+
+    assert response.status_code == 502
     assert response.headers["Cache-Control"] == "no-store"
 
 

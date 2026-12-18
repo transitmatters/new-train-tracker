@@ -1,38 +1,20 @@
 import classNames from 'classnames';
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 
 import { renderTextTrainlabel } from '../labels';
 import { prerenderLine } from '../prerender';
 
-import dayjs from 'dayjs';
-import relativeTime from 'dayjs/plugin/relativeTime';
-import { useLastSightingByLine } from '../hooks/useLastSighting';
 import { MBTAApiReady } from '../hooks/useMbtaApi';
-import { Color, Pair, StationPositions, Line as TLine, VehicleCategory } from '../types';
+import { Color, Pair, StationPositions, Line as TLine, Train } from '../types';
 import { TrainDisplay } from './TrainDisplay';
-import {
-    PopoverContainerContext,
-    abbreviateStationNameForMap,
-    getRouteColor,
-    getTrainRoutePairsForLine,
-    setCssVariable,
-} from './util';
-
-const AGE_WORD_MAP = new Map<VehicleCategory, string>([
-    ['new_vehicles', ' new '],
-    ['old_vehicles', ' old '],
-    ['vehicles', ' '],
-    ['pride', ' pride '],
-    ['holiday', ' holiday '],
-]);
+import { abbreviateStationNameForMap, getRouteColor, getTrainRoutePairsForLine } from './util';
 
 interface LineProps {
     api: MBTAApiReady;
     line: TLine;
-    age: VehicleCategory;
+    onSelectTrain: (train: Train) => void;
+    selectedTrainId?: string;
 }
-
-dayjs.extend(relativeTime);
 
 const sortTrainRoutePairsByDistance = (pairs: Pair[], stationPositions: StationPositions) => {
     const distanceMap = new Map(
@@ -51,31 +33,21 @@ const sortTrainRoutePairsByDistance = (pairs: Pair[], stationPositions: StationP
     return pairs.sort((a, b) => distanceMap.get(a) - distanceMap.get(b));
 };
 
-const EmptyNoticeForLine: React.FC<{ line: string; age: VehicleCategory }> = ({ line, age }) => {
-    const sightingForLine = useLastSightingByLine(line);
-
-    const ageWord = AGE_WORD_MAP.get(age);
-    // What to show when old or all is selected
-    if (age !== 'new_vehicles') {
-        return <>{`No${ageWord}trains on the ${line} Line right now.`}</>;
-    }
-
-    // What to show when new is selected
-    if (sightingForLine) {
-        const { car, time } = sightingForLine;
-        const ago = dayjs(time).fromNow();
-        return <>{`A new ${line} Line train (#${car}) was last seen ${ago}.`}</>;
-    }
-    return <>{`No new trains on the ${line} Line right now.`}</>;
+const LABEL_PLACEMENTS: Record<
+    string,
+    { x: number; y: number; textAnchor: 'start' | 'middle' | 'end' }
+> = {
+    left: { x: -4, y: 1.5, textAnchor: 'end' },
+    right: { x: 4, y: 1.5, textAnchor: 'start' },
+    above: { x: 0, y: -5, textAnchor: 'middle' },
+    below: { x: 0, y: 8, textAnchor: 'middle' },
 };
 
-export const Line: React.FC<LineProps> = ({ api, line, age }) => {
-    const { getStationLabelPosition, fixedTrainLabelPosition } = line;
+export const Line: React.FC<LineProps> = ({ api, line, onSelectTrain, selectedTrainId }) => {
+    const { getStationLabelPosition } = line;
     const { stationsByRoute, trainsByRoute, routesInfo } = api;
     const [viewbox, setViewbox] = useState<string>();
     const [svg, setSvg] = useState<SVGSVGElement | null>(null);
-    const [shouldFocusOnFirstTrain, setShouldFocusOnFirstTrain] = useState(true);
-    const [focusedRouteId, setFocusedRouteId] = useState<string | undefined>();
 
     const colors: Color = {
         route: 'white',
@@ -84,21 +56,16 @@ export const Line: React.FC<LineProps> = ({ api, line, age }) => {
         background: line.colorSecondary,
     };
 
-    const [container, setContainer] = useState<HTMLDivElement | null>(null);
-
     const { routes, stationPositions, stations } = useMemo(
         () => prerenderLine(line, stationsByRoute, routesInfo),
         [line, stationsByRoute, routesInfo]
     );
 
     const trainRoutePairs = getTrainRoutePairsForLine(trainsByRoute, routes);
-    const hasTrains = trainRoutePairs.length > 0;
+    const focusedRouteId = trainRoutePairs.find(({ train }) => train.vehicleId === selectedTrainId)
+        ?.route.id;
     const sortedTrainRoutePairs = sortTrainRoutePairsByDistance(trainRoutePairs, stationPositions);
     const renderedStationLabelIds = new Set();
-
-    useEffect(() => {
-        setShouldFocusOnFirstTrain(!hasTrains);
-    }, [hasTrains]);
 
     useLayoutEffect(() => {
         if (svg) {
@@ -110,8 +77,9 @@ export const Line: React.FC<LineProps> = ({ api, line, age }) => {
             const y = bbox.y - paddingY;
             const height = bbox.height + paddingY * 2;
             setViewbox(`${x} ${y} ${width} ${height}`);
-            setCssVariable('--line-bbox-height', height.toString());
-            setCssVariable('--line-bbox-width', width.toString());
+            // Set on the map itself, since there can be more than one on the page
+            svg.style.setProperty('--line-bbox-height', height.toString());
+            svg.style.setProperty('--line-bbox-width', width.toString());
         }
     }, [svg]);
 
@@ -146,26 +114,33 @@ export const Line: React.FC<LineProps> = ({ api, line, age }) => {
     };
 
     const renderTrains = () => {
-        return sortedTrainRoutePairs.map(({ train, route }, index) => (
+        return sortedTrainRoutePairs.map(({ train, route }) => (
             <TrainDisplay
-                focusOnMount={shouldFocusOnFirstTrain && index === 0}
                 key={train.label}
                 train={train}
                 route={route}
                 colors={colors}
-                labelPosition={fixedTrainLabelPosition}
-                onFocus={() => setFocusedRouteId(route.id)}
-                onBlur={() => setFocusedRouteId(undefined)}
+                onSelect={onSelectTrain}
+                isSelected={train.vehicleId === selectedTrainId}
             />
         ));
     };
 
+    // The end of one line can be right where the focused line's names go (Newburyport, next to Rockport)
+    const isBehindFocusedLabels = (routeId: string, pos: { x: number; y: number }) =>
+        focusedRouteId !== undefined &&
+        routeId !== focusedRouteId &&
+        Object.values(routes[focusedRouteId]?.stationPositions ?? {}).some(
+            (focused) => Math.abs(focused.x - pos.x) < 25 && Math.abs(focused.y - pos.y) < 8
+        );
+
     const renderStationLabelsForRouteId = (routeId: string) => {
-        const { stationPositions } = routes[routeId];
+        const { stationPositions, labelGroup } = routes[routeId];
         const isRouteFocused = routeId === focusedRouteId;
         if (stationPositions) {
             return Object.entries(stationPositions).map(([stationId, pos]) => {
-                if (renderedStationLabelIds.has(stationId)) {
+                const labelId = `${labelGroup}-${stationId}`;
+                if (renderedStationLabelIds.has(labelId)) {
                     return null;
                 }
                 const labelPosition = getStationLabelPosition({
@@ -173,18 +148,22 @@ export const Line: React.FC<LineProps> = ({ api, line, age }) => {
                     routeId,
                     isRouteFocused,
                 });
+                if (
+                    (labelPosition === 'above' || labelPosition === 'below') &&
+                    isBehindFocusedLabels(routeId, pos)
+                ) {
+                    return null;
+                }
                 const stationName =
                     stations[stationId] && abbreviateStationNameForMap(stations[stationId].name);
                 if (labelPosition && stationName) {
-                    renderedStationLabelIds.add(stationId);
+                    renderedStationLabelIds.add(labelId);
                     return (
                         <text
                             key={`station-label-${stationId}`}
                             fontSize={4}
                             fill={colors.route}
-                            textAnchor={labelPosition === 'right' ? 'start' : 'end'}
-                            x={labelPosition === 'right' ? 4 : -4}
-                            y={1.5}
+                            {...LABEL_PLACEMENTS[labelPosition]}
                             aria-hidden="true"
                             transform={`translate(${pos.x}, ${pos.y})`}
                         >
@@ -212,7 +191,14 @@ export const Line: React.FC<LineProps> = ({ api, line, age }) => {
 
     const renderTrainsForScreenreader = () => {
         return (
-            <ul className="screenreader-only" aria-label={`New trains on the ${line.name} Line`}>
+            <ul
+                className="screenreader-only"
+                aria-label={
+                    line.name === 'CR'
+                        ? 'Trains on the Commuter Rail'
+                        : `Trains on the ${line.name} Line`
+                }
+            >
                 {sortedTrainRoutePairs.map(({ train, route }) => (
                     <li key={train.tripId}>{renderTextTrainlabel(train, route)}</li>
                 ))}
@@ -220,33 +206,16 @@ export const Line: React.FC<LineProps> = ({ api, line, age }) => {
         );
     };
 
-    if (trainRoutePairs.length === 0) {
-        return (
-            <div className="line-pane empty">
-                <div className="empty-notice">
-                    <EmptyNoticeForLine line={line.name} age={age} />
-                </div>
-            </div>
-        );
-    }
-
     return (
-        <div ref={setContainer} className={classNames('line-pane', line.name.toLowerCase())}>
-            <PopoverContainerContext.Provider value={container}>
-                <svg
-                    ref={setSvg}
-                    viewBox={viewbox}
-                    aria-hidden="true"
-                    preserveAspectRatio="xMidYMin"
-                >
-                    {renderLine()}
-                    {renderLabelsForUnfocusedStations()}
-                    {renderStationDots()}
-                    {renderTrains()}
-                    {renderLabelsForFocusedStations()}
-                </svg>
-                {renderTrainsForScreenreader()}
-            </PopoverContainerContext.Provider>
+        <div className={classNames('line-pane', line.name.toLowerCase())}>
+            <svg ref={setSvg} viewBox={viewbox} aria-hidden="true" preserveAspectRatio="xMidYMin">
+                {renderLine()}
+                {renderLabelsForUnfocusedStations()}
+                {renderStationDots()}
+                {renderTrains()}
+                {renderLabelsForFocusedStations()}
+            </svg>
+            {renderTrainsForScreenreader()}
         </div>
     );
 };

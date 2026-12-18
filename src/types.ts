@@ -1,4 +1,4 @@
-export type LineName = 'Green' | 'Red' | 'Orange' | 'Blue' | 'Mattapan';
+export type LineName = 'Green' | 'Red' | 'Orange' | 'Blue' | 'Mattapan' | 'CR';
 
 export interface Line {
     name: LineName;
@@ -6,7 +6,6 @@ export interface Line {
     color: string;
     colorSecondary: string;
     routes: Routes;
-    fixedTrainLabelPosition?: string;
     getStationLabelPosition: ({
         stationId,
         routeId,
@@ -28,6 +27,11 @@ export interface Route {
     pathDirective?: string;
     pathInterpolator?: (path: number) => Turtle;
     id?: string;
+    title?: string;
+    // Stations are labeled once per group, for lines that draw the same station in several places
+    labelGroup?: string;
+    // Places trains by GPS alone, for routes whose trains skip stations
+    positionsTrainsByLocation?: boolean;
 }
 
 export interface Color {
@@ -79,6 +83,30 @@ export interface Train {
     isHolidayCar: boolean;
     speed: number | null;
     yearBuilt: string;
+    // Only Commuter Rail trains have these, as their trips vary more than their route describes
+    tripName?: string;
+    stationName?: string;
+    destination?: string;
+}
+
+export interface CommuterRailTrain extends Pick<
+    Train,
+    | 'vehicleId'
+    | 'label'
+    | 'route'
+    | 'direction'
+    | 'latitude'
+    | 'longitude'
+    | 'currentStatus'
+    | 'stationId'
+    | 'tripId'
+    | 'updatedAt'
+    | 'isHolidayCar'
+    | 'speed'
+> {
+    tripName: string;
+    stationName: string;
+    destination: string;
 }
 
 export interface Station {

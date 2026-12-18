@@ -17,6 +17,7 @@ import traceback
 import chalicelib.secrets as secrets
 import chalicelib.fleet as fleet
 from chalicelib.routes import (
+    derive_commuter_rail_route_name,
     derive_custom_direction_destinations,
     derive_custom_route_name,
     normalize_custom_route_ids,
@@ -257,6 +258,57 @@ async def vehicle_data_with_expiry_for_routes(route_ids: list[str]):
             continue
 
     return vehicles_to_display, expiry
+
+
+# Trains can use a different platform than scheduled, so stops are identified by station
+def parent_station_id(stop):
+    return (stop.get("parent_station") or stop)["id"]
+
+
+# returns (trains, expiry) for every Commuter Rail train on a trip
+# These are fetched separately from the subway because Commuter Rail vehicles have no carriages, only one number
+# (normally the cab car's, sometimes the locomotive's). Raises if the MBTA request fails, so that an outage isn't
+# mistaken for no trains running.
+async def commuter_rail_with_expiry():
+    vehicles, expiry = await getV3_with_expiry(
+        "vehicles",
+        {"filter[route_type]": "2", "include": "stop,trip.stops"},
+        cache_ttl=10,
+    )
+
+    # e.g. "1060-1800,1029-1801" -> [["1060", "1800"], ["1029", "1801"]]
+    holiday_sets = [cars.split("-") for cars in os.environ.get("HOLIDAY_COMMUTER_RAIL_SETS", "").split(",") if cars]
+
+    trains = []
+    for vehicle in vehicles:
+        trip = vehicle.get("trip")
+        stop = vehicle.get("stop")
+        if not trip or not stop or not vehicle.get("route"):
+            continue
+
+        holiday_set = next((cars for cars in holiday_sets if vehicle["label"] in cars), None)
+        station_ids = [parent_station_id(trip_stop) for trip_stop in trip.get("stops") or []]
+        trains.append(
+            {
+                "vehicleId": vehicle["id"],
+                "label": " / ".join(holiday_set) if holiday_set else vehicle["label"],
+                "route": derive_commuter_rail_route_name(vehicle["route"]["id"], station_ids),
+                "direction": vehicle["direction_id"],
+                "latitude": vehicle["latitude"],
+                "longitude": vehicle["longitude"],
+                "currentStatus": vehicle["current_status"],
+                "stationId": parent_station_id(stop),
+                "stationName": stop.get("name") or "",
+                "tripId": trip["id"],
+                "tripName": trip.get("name") or "",
+                "destination": trip.get("headsign") or "",
+                "updatedAt": vehicle["updated_at"],
+                "speed": vehicle["speed"],
+                "isHolidayCar": holiday_set is not None,
+            }
+        )
+
+    return trains, expiry
 
 
 # returns list of dicts for every stop in a given route, based on route_id

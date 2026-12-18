@@ -9,7 +9,6 @@ describe('DonateCard', () => {
 
     afterEach(() => {
         jest.restoreAllMocks();
-        delete window.goatcounter;
     });
 
     test('links to the donate page in a new tab', () => {
@@ -21,22 +20,6 @@ describe('DonateCard', () => {
         );
         expect(link).toHaveAttribute('target', '_blank');
         expect(screen.getByRole('heading')).toHaveTextContent('Keep NTT running. Donate today.');
-    });
-
-    test('closing hides the card and keeps it hidden on the next visit', async () => {
-        const count = jest.fn();
-        window.goatcounter = { count };
-        const { unmount } = render(<DonateCard />);
-
-        await userEvent.click(screen.getByRole('button', { name: 'Dismiss donation request' }));
-        expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-        expect(count).toHaveBeenCalledWith(
-            expect.objectContaining({ path: 'donate-card-dismiss', event: true })
-        );
-
-        unmount();
-        render(<DonateCard />);
-        expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     });
 
     test('donating keeps the card for now, thanks the user, and stops future asks', async () => {

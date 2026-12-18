@@ -31,21 +31,8 @@ export const DonateCard: React.FC = () => {
         setThanked(true);
     };
 
-    const handleClose = () => {
-        trackEvent('donate-card-dismiss', 'Donate card: dismiss');
-        dismiss();
-    };
-
     return (
         <aside className="donate-card" aria-label="Support TransitMatters">
-            <button
-                type="button"
-                className="donate-card-close"
-                aria-label="Dismiss donation request"
-                onClick={handleClose}
-            >
-                ×
-            </button>
             <h2 className="donate-card-heading">
                 <span className="screenreader-only">
                     {thanked ? 'Thank you!' : 'Keep NTT running. Donate today.'}

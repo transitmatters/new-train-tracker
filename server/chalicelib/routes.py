@@ -75,6 +75,23 @@ def derive_custom_route_name(vehicle):
     return default_route_id
 
 
+# Commuter Rail branches that the MBTA doesn't give their own route, by the prefix of the station ids only they have
+COMMUTER_RAIL_BRANCHES = {
+    "place-GB-": "CR-Rockport",
+    "place-FS-": "CR-Foxboro",
+    "place-SB-": "CR-Stoughton",
+    "place-FRS-": "CR-FallRiver",
+}
+
+
+# derives custom route id for Commuter Rail trains on a branch, given the ids of the stations on their trip
+def derive_commuter_rail_route_name(route_id, station_ids):
+    for prefix, branch_route_id in COMMUTER_RAIL_BRANCHES.items():
+        if any(station_id.startswith(prefix) for station_id in station_ids):
+            return branch_route_id
+    return route_id
+
+
 # determines line terminus for custom Red Line routes
 def derive_custom_direction_destinations(route, normalized_route_name, custom_route_name):
     if normalized_route_name == "Red":

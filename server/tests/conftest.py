@@ -16,7 +16,7 @@ os.environ.setdefault("MBTA_V3_API_KEY", "test-key")
 # stray S3 call fail fast instead of hanging on an instance-metadata timeout.
 os.environ.setdefault("AWS_DEFAULT_REGION", "us-east-1")
 os.environ.setdefault("AWS_EC2_METADATA_DISABLED", "true")
-for leaked in ("TM_CORS_HOST", "PRIDE_TRAIN_CARS", "HOLIDAY_TRAIN_CARS"):
+for leaked in ("TM_CORS_HOST", "PRIDE_TRAIN_CARS", "HOLIDAY_TRAIN_CARS", "HOLIDAY_COMMUTER_RAIL_SETS"):
     os.environ.pop(leaked, None)
 
 import json  # noqa: E402

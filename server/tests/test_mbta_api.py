@@ -13,6 +13,7 @@ Two layers, deliberately:
 
 import time
 
+import json_api_doc
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestServer
@@ -223,6 +224,117 @@ async def test_pride_flag_is_true_for_a_listed_car(monkeypatch):
     vehicles = await mbta_api.vehicle_data_for_routes(["Green-B"])
     green = next(v for v in vehicles if v["vehicleId"] == "G-10040")
     assert green["isPrideCar"] is True
+
+
+# ---------------------------------------------------------------------------
+# commuter_rail_with_expiry -- mirrors CommuterRailTrain in src/types.ts
+# ---------------------------------------------------------------------------
+
+
+def parse_commuter_rail_vehicle(label, trip=True, stop=True):
+    """One vehicle as the MBTA API sends it, run through the real JSON:API parser."""
+
+    def ref(type_, id_):
+        return {"data": {"type": type_, "id": id_}}
+
+    return json_api_doc.parse(
+        {
+            "data": [
+                {
+                    "type": "vehicle",
+                    "id": label,
+                    "attributes": {
+                        "label": label,
+                        "carriages": [],
+                        "direction_id": 1,
+                        "speed": None,
+                        "current_status": "IN_TRANSIT_TO",
+                        "latitude": 42.3484,
+                        "longitude": -71.0714,
+                        "updated_at": "2026-12-18T08:10:38-05:00",
+                    },
+                    "relationships": {
+                        "route": ref("route", "CR-Franklin"),
+                        "trip": ref("trip", "t1") if trip else {"data": None},
+                        "stop": ref("stop", "NEC-2287") if stop else {"data": None},
+                    },
+                }
+            ],
+            "included": [
+                {
+                    "type": "trip",
+                    "id": "t1",
+                    "attributes": {"name": "7110", "headsign": "South Station"},
+                    "relationships": {
+                        "stops": {"data": [{"type": "stop", "id": "NEC-2276-02"}, {"type": "stop", "id": "NEC-2287"}]}
+                    },
+                },
+                {
+                    "type": "stop",
+                    "id": "NEC-2276-02",
+                    "relationships": {"parent_station": ref("stop", "place-bbsta")},
+                    "attributes": {"name": "Back Bay", "latitude": 42.3473, "longitude": -71.0753},
+                },
+                {
+                    "type": "stop",
+                    "id": "NEC-2287",
+                    "relationships": {"parent_station": ref("stop", "place-sstat")},
+                    "attributes": {"name": "South Station", "latitude": 42.3515, "longitude": -71.0551},
+                },
+            ],
+        }
+    )
+
+
+async def test_commuter_rail_maps_api_response_to_frontend_shape(monkeypatch):
+    fake = FakeGetV3WithExpiry(result=parse_commuter_rail_vehicle("1853"), expiry=123.0)
+    monkeypatch.setattr(mbta_api, "getV3_with_expiry", fake)
+
+    trains, expiry = await mbta_api.commuter_rail_with_expiry()
+
+    assert trains == [
+        {
+            "vehicleId": "1853",
+            "label": "1853",
+            "route": "CR-Franklin",
+            "direction": 1,
+            "latitude": 42.3484,
+            "longitude": -71.0714,
+            "currentStatus": "IN_TRANSIT_TO",
+            "stationId": "place-sstat",
+            "stationName": "South Station",
+            "tripId": "t1",
+            "tripName": "7110",
+            "destination": "South Station",
+            "updatedAt": "2026-12-18T08:10:38-05:00",
+            "speed": None,
+            "isHolidayCar": False,
+        }
+    ]
+    assert expiry == 123.0
+    assert fake.calls[0]["cache_ttl"] == 10
+
+
+@pytest.mark.parametrize("label", ["1060", "1800"])
+async def test_commuter_rail_flags_a_holiday_set_by_either_number(monkeypatch, label):
+    monkeypatch.setenv("HOLIDAY_COMMUTER_RAIL_SETS", "1060-1800,1029-1801")
+    vehicles = parse_commuter_rail_vehicle(label)
+    monkeypatch.setattr(mbta_api, "getV3_with_expiry", FakeGetV3WithExpiry(result=vehicles))
+
+    (train,), _ = await mbta_api.commuter_rail_with_expiry()
+
+    assert train["isHolidayCar"] is True
+    assert train["label"] == "1060 / 1800"
+
+
+@pytest.mark.parametrize("missing", [{"trip": False}, {"stop": False}])
+async def test_commuter_rail_skips_a_vehicle_without_a_trip_or_stop(monkeypatch, missing):
+    vehicles = parse_commuter_rail_vehicle("1853", **missing)
+    monkeypatch.setattr(mbta_api, "getV3_with_expiry", FakeGetV3WithExpiry(result=vehicles))
+
+    trains, _ = await mbta_api.commuter_rail_with_expiry()
+
+    assert trains == []
 
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,694 @@
+.app {
+    --app-ink: #1b1b1f;
+    --app-ink-soft: #55555e;
+    --app-hairline: #e3e3e8;
+    --app-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --line-scale-basis: min(1vw, 5px);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100lvh;
+    background: var(--line-color);
+    color: white;
+    font-size: 1rem;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+}
+
+.app ::selection {
+    background: black;
+    color: white;
+}
+
+.app button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.app button:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -3px;
+}
+
+.app :is(h1, h2, h3, p, dl, dd, ul, ol) {
+    margin: 0;
+    padding: 0;
+}
+
+.app :is(h1, h2) {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    text-wrap: balance;
+}
+
+.app-icon {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.app .app-icon-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 100px;
+}
+
+.app .app-icon-button:active {
+    background: rgba(0, 0, 0, 0.15);
+}
+
+/* Segmented filters */
+.app-segments {
+    display: flex;
+    padding: 3px;
+    border-radius: 100px;
+    background: rgba(0, 0, 0, 0.32);
+}
+
+.app .app-segments button {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 0 0.35rem;
+    border-radius: 100px;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    white-space: nowrap;
+    /* Extends the target to 44px, over the padding around it */
+    position: relative;
+}
+
+.app-segments button::after {
+    content: '';
+    position: absolute;
+    inset: -3px 0;
+}
+
+.app .app-segments button[aria-pressed='true'] {
+    background: white;
+    color: var(--app-ink);
+}
+
+/* Map */
+.app-scroll {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 0.5rem 0 calc(2rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Room to bring any train into view above the sheet */
+.app-scroll[data-selected='true'] {
+    padding-bottom: 23rem;
+}
+
+html {
+    scroll-padding-top: 10rem;
+}
+
+html:has(.app-scroll[data-selected='true']) {
+    scroll-padding-bottom: 23rem;
+}
+
+.app .line-pane svg {
+    flex: none;
+    /* Markers at the edge are wider than the line they're on */
+    overflow: visible;
+}
+
+/* The white ring already marks the train that was tapped */
+.app .train:focus {
+    outline: none;
+}
+
+.app .train:focus-visible {
+    outline: 1px solid white;
+}
+
+.app-empty {
+    min-height: 50svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2rem;
+    text-align: center;
+    font-size: 1.1875rem;
+    font-weight: 700;
+}
+
+.app .app-button {
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border-radius: 100px;
+    background: white;
+    color: var(--app-ink);
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+/* Header: the line's own color, with white for whatever is selected */
+.app-top {
+    --app-brand-height: 48px;
+    position: sticky;
+    /* The logo scrolls away, and the controls stay */
+    top: calc(-1 * var(--app-brand-height));
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: env(safe-area-inset-top, 0px) max(0.75rem, env(safe-area-inset-right, 0px)) 0.625rem
+        max(0.75rem, env(safe-area-inset-left, 0px));
+    background: var(--line-color);
+}
+
+/* The map fades out under the header, with no edge between them */
+.app-top::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 1rem;
+    background: linear-gradient(var(--line-color), var(--line-color-transparent));
+    pointer-events: none;
+}
+
+/* Keeps the logo from showing around the notch on its way out */
+.app-top::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: env(safe-area-inset-top, 0px);
+    background: var(--line-color);
+}
+
+.app-tabs {
+    display: flex;
+    margin: 0 -0.5rem;
+}
+
+.app .app-tabs button {
+    flex: 1;
+    display: grid;
+    justify-items: center;
+    gap: 0.125rem;
+    padding: 0.375rem 0 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.app-bullet {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2rem;
+    border-radius: 100px;
+    background: rgba(0, 0, 0, 0.32);
+    font-size: 0.9375rem;
+    font-weight: 800;
+}
+
+.app-tabs button[aria-current] .app-bullet {
+    background: white;
+    color: var(--app-ink);
+}
+
+.app-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: var(--app-brand-height);
+    margin-bottom: -0.5rem;
+}
+
+.app-brand a {
+    display: grid;
+    align-items: center;
+    height: 44px;
+}
+
+.app-brand img {
+    display: block;
+    width: clamp(7rem, 38vw, 10rem);
+}
+
+.app-brand h1 {
+    flex: 1;
+    font-size: 1rem;
+    white-space: nowrap;
+}
+
+.app-brand .app-icon-button {
+    margin-right: -0.5rem;
+}
+
+/* Sheets */
+.app-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    max-height: 78dvh;
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: white;
+    color: var(--app-ink);
+    box-shadow: 0 -0.25rem 1.5rem rgba(0, 0, 0, 0.22);
+    transform: translateY(calc(100% + 2rem));
+    visibility: hidden;
+    transition:
+        transform 320ms var(--app-ease),
+        visibility 0s 320ms;
+}
+
+.app-sheet.is-open {
+    transform: translateY(var(--drag));
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.app-sheet.is-dragging {
+    transition: none;
+}
+
+.app-sheet-header {
+    flex: none;
+    display: grid;
+    gap: 0.5rem;
+    padding: 0 1rem 0.75rem;
+    touch-action: none;
+    cursor: grab;
+}
+
+.app-sheet-grabber {
+    justify-self: center;
+    width: 2.25rem;
+    height: 5px;
+    margin: 0.5rem 0 0;
+    border-radius: 100px;
+    background: #c4c4cc;
+}
+
+.app-sheet-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 44px;
+}
+
+.app-sheet-title p {
+    color: var(--app-ink-soft);
+}
+
+.app-sheet-title .app-icon-button {
+    align-self: flex-start;
+    margin-right: -0.5rem;
+}
+
+.app-sheet-body {
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Train details */
+.app-details {
+    padding: 0.25rem 1rem 0.5rem;
+}
+
+.app-details-cars {
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+.app-consist {
+    display: flex;
+    gap: 3px;
+    list-style: none;
+}
+
+.app-consist li {
+    flex: 1 1 0;
+    max-width: 5rem;
+    min-width: 0;
+    display: grid;
+    align-content: start;
+    line-height: 1.25;
+}
+
+.app-consist-car {
+    height: 1.75rem;
+    margin-bottom: 0.375rem;
+    border-radius: 3px;
+}
+
+.app-consist li:first-child .app-consist-car {
+    border-radius: 1rem 3px 3px 3px;
+}
+
+.app-consist b {
+    font-size: 0.9375rem;
+}
+
+.app-consist small {
+    font-size: 0.75rem;
+    color: var(--app-ink-soft);
+}
+
+.app-details dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.875rem 1rem;
+    margin-top: 1.25rem;
+}
+
+.app-details dt {
+    font-size: 0.875rem;
+    color: var(--app-ink-soft);
+}
+
+.app-details dd {
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+
+/* Train list */
+.app-list {
+    background: white;
+    color: var(--app-ink);
+}
+
+.app-list h3 {
+    position: sticky;
+    top: 0;
+    padding: 1rem 1rem 0.375rem;
+    background: white;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.app-list ul {
+    list-style: none;
+}
+
+.app .app-list li button {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.375rem 1rem;
+    text-align: left;
+}
+
+.app .app-list li button:active {
+    background: #f0f0f3;
+}
+
+.app-list li + li {
+    border-top: 1px solid var(--app-hairline);
+}
+
+.app-list-place {
+    flex: 1;
+    min-width: 0;
+}
+
+.app-list-place small {
+    display: block;
+    font-size: 0.875rem;
+    color: var(--app-ink-soft);
+}
+
+.app-list-new {
+    font-size: 0.875rem;
+    font-weight: 800;
+    color: #00704a;
+}
+
+.app-list-holiday {
+    color: #0b6bcb;
+}
+
+.app-list-holiday .app-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.app-list-car {
+    min-width: 2.5rem;
+    text-align: right;
+    color: var(--app-ink-soft);
+}
+
+/* About */
+.app-about {
+    display: grid;
+    gap: 1rem;
+    padding: 0.25rem 1rem;
+}
+
+.app-about a:not(.donate-card-button) {
+    display: inline-block;
+    padding: 0.75rem 0;
+    color: inherit;
+}
+
+.app a:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+}
+
+@media (hover: hover) {
+    .app .app-list li button:hover {
+        background: #f0f0f3;
+    }
+
+    .app .app-segments button:not([aria-pressed='true']):hover,
+    .app-tabs button:not([aria-current]):hover .app-bullet {
+        background: rgba(0, 0, 0, 0.25);
+    }
+
+    .app .app-icon-button:hover {
+        background: rgba(128, 128, 128, 0.3);
+    }
+}
+
+/* Tablets: don't stretch the controls or the sheet */
+@media (min-width: 600px) {
+    .app-sheet {
+        width: 32rem;
+        margin: 0 auto;
+    }
+}
+
+/* Desktop: one row of controls, with the map beside a panel of trains */
+@media (min-width: 1024px) and (min-height: 501px) {
+    .app {
+        --app-panel-width: 22rem;
+        --app-header-height: 4rem;
+        --line-scale-basis: 4px;
+        display: grid;
+        grid-template: var(--app-header-height) 1fr / minmax(0, 1fr) var(--app-panel-width);
+    }
+
+    html:has(.app-scroll[data-selected]) {
+        scroll-padding: 6rem 0 2rem;
+    }
+
+    .app-top {
+        top: 0;
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        gap: 1rem;
+        padding: 0 1.25rem;
+    }
+
+    .app-brand {
+        display: contents;
+    }
+
+    .app-brand img {
+        width: 9rem;
+    }
+
+    /* There's no room for it until the header has some to spare */
+    .app-brand h1 {
+        display: none;
+    }
+
+    .app-top .app-tabs {
+        flex: 1;
+        justify-content: center;
+        margin: 0;
+    }
+
+    .app .app-top .app-tabs button {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        min-height: 44px;
+        padding: 0 0.375rem;
+        font-size: 0.9375rem;
+    }
+
+    .app-tabs button > span:last-child {
+        min-width: 1.25rem;
+        text-align: left;
+    }
+
+    .app .app-top .app-segments button {
+        padding: 0 clamp(0.5rem, 5vw - 2.75rem, 0.75rem);
+    }
+
+    .app-brand .app-icon-button {
+        order: 1;
+    }
+
+    /* Only over the map, not the panel */
+    .app-top::after {
+        right: var(--app-panel-width);
+    }
+
+    .app-scroll,
+    .app-scroll[data-selected='true'] {
+        padding: 1.5rem 0 3rem;
+    }
+
+    .app-panel,
+    .app-sheet {
+        box-sizing: border-box;
+        width: var(--app-panel-width);
+        background: white;
+        color: var(--app-ink);
+    }
+
+    .app-panel {
+        position: sticky;
+        top: var(--app-header-height);
+        height: calc(100vh - var(--app-header-height));
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+    }
+
+    .app-panel-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 1.25rem 1rem 0.25rem;
+    }
+
+    .app-panel-title span {
+        color: var(--app-ink-soft);
+    }
+
+    /* Details open over the list, in the same place */
+    .app-sheet {
+        inset: var(--app-header-height) 0 0 auto;
+        max-height: none;
+        margin: 0;
+        border-radius: 0;
+        box-shadow: none;
+        opacity: 0;
+        transform: none;
+        transition:
+            opacity 160ms ease-out,
+            visibility 0s 160ms;
+    }
+
+    .app-sheet.is-open {
+        opacity: 1;
+        transition-delay: 0s;
+    }
+
+    .app-sheet-header {
+        padding-top: 1rem;
+        cursor: auto;
+    }
+
+    .app-sheet-grabber {
+        display: none;
+    }
+
+    .app-scroll > .app-segments {
+        width: 24rem;
+        margin: 0 auto 1rem;
+    }
+
+    .app-maps {
+        --line-scale-basis: min(4px, (100vw - var(--app-panel-width) - 4rem) / 300);
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1rem;
+    }
+
+    .app-maps h2 {
+        margin-bottom: 0.5rem;
+        text-align: center;
+        font-size: 1.25rem;
+    }
+}
+
+@media (min-width: 1280px) and (min-height: 501px) {
+    .app-brand h1 {
+        display: block;
+        flex: none;
+    }
+}
+
+/* On a short, wide screen the sheet goes beside the map instead of covering it */
+@media (orientation: landscape) and (max-height: 500px) {
+    .app {
+        --line-scale-basis: 3.5px;
+    }
+
+    html:has(.app-scroll[data-selected]) {
+        scroll-padding: 7rem 0 1.5rem;
+    }
+
+    .app-scroll[data-selected='true'] {
+        padding: 0.5rem 23rem 1.5rem 0;
+    }
+
+    .app-top {
+        flex-flow: row wrap;
+        align-items: center;
+    }
+
+    .app-top > * {
+        flex: 1 1 18rem;
+    }
+
+    .app-top > .app-brand {
+        flex-basis: 100%;
+    }
+
+    .app-sheet {
+        inset: auto max(0.5rem, env(safe-area-inset-right, 0px)) 0 auto;
+        width: 22rem;
+        max-height: 92dvh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-sheet {
+        transition: none;
+    }
+}
