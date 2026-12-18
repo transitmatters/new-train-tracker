@@ -424,7 +424,7 @@ const routesInfo: Record<string, Route> = Object.fromEntries(
             shape: [],
             title: route.name,
             labelGroup: route.group,
-            positionsTrainsByLocation: true,
+            isPlacedByLocation: true,
         },
     ])
 );

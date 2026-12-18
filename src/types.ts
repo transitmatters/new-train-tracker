@@ -31,7 +31,7 @@ export interface Route {
     // Stations are labeled once per group, for lines that draw the same station in several places
     labelGroup?: string;
     // Places trains by GPS alone, for routes whose trains skip stations
-    positionsTrainsByLocation?: boolean;
+    isPlacedByLocation?: boolean;
 }
 
 export interface Color {

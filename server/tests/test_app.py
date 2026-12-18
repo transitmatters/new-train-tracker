@@ -86,7 +86,7 @@ def test_commuter_rail_route_is_shared_cached(monkeypatch):
 
 def test_commuter_rail_route_reports_an_mbta_failure(monkeypatch):
     async def failing():
-        raise Exception("429 Too Many Requests")
+        raise RuntimeError("429 Too Many Requests")
 
     monkeypatch.setattr(mbta_api, "commuter_rail_with_expiry", failing)
 

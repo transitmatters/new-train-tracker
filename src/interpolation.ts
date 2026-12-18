@@ -106,6 +106,6 @@ export const projectTrainOffset = (
 };
 
 export const getTrainOffset = (train: Train, route: Route) =>
-    route.positionsTrainsByLocation
+    route.isPlacedByLocation
         ? projectTrainOffset(train, route.stations)
         : interpolateTrainOffset(train, route.stations);

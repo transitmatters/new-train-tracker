@@ -26,16 +26,16 @@ const DESKTOP = '(min-width: 1024px) and (min-height: 501px)';
 // Enough for all three parts of the Commuter Rail side by side
 const WIDE = '(min-width: 1280px) and (min-height: 501px)';
 
-type TrackerProps = Omit<Parameters<typeof useLineView>[0], 'showAllGroups'>;
+type TrackerProps = Omit<Parameters<typeof useLineView>[0], 'isShowingAllGroups'>;
 
 export const Tracker: React.FC<TrackerProps> = (props) => {
     const isDesktop = useMediaQuery(DESKTOP);
-    const showAllGroups = useMediaQuery(WIDE);
-    const { view, groups, goToLine, counts } = useLineView({ ...props, showAllGroups });
+    const isShowingAllGroups = useMediaQuery(WIDE);
+    const { view, groups, goToLine, counts } = useLineView({ ...props, isShowingAllGroups });
     const [isAboutOpen, setIsAboutOpen] = useState(false);
     const { selectedTrain, line } = view;
     const visibleGroups =
-        showAllGroups && line.name === 'CR' && view.status === 'ready'
+        isShowingAllGroups && line.name === 'CR' && view.status === 'ready'
             ? commuterRailGroups.filter((group) => countTrains(group.line, view.api) > 0)
             : [];
     const closeTrain = () => view.onSelectTrain(undefined);

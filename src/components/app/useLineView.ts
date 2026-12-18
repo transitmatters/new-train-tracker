@@ -17,7 +17,7 @@ interface LineViewOptions {
     commuterRail: ReturnType<typeof useCommuterRail>;
     category: VehicleCategory;
     // Keeps the Commuter Rail as one line, for screens with room for all of it
-    showAllGroups: boolean;
+    isShowingAllGroups: boolean;
 }
 
 export interface LineView {
@@ -54,7 +54,7 @@ export const useLineView = ({
     subwayApi,
     commuterRail,
     category,
-    showAllGroups,
+    isShowingAllGroups,
 }: LineViewOptions) => {
     const [, setSearchParams] = useSearchParams();
     // The group picked, or else the one opened on, so it doesn't change under the user as trains
@@ -68,7 +68,7 @@ export const useLineView = ({
     const keptGroupId = groupId ?? (openedOn?.category === crCategory ? openedOn.id : undefined);
     const isChoosingGroup =
         selectedLine.name === 'CR' &&
-        !showAllGroups &&
+        !isShowingAllGroups &&
         !keptGroupId &&
         !commuterRail.isLoading &&
         !commuterRail.isUnavailable;
@@ -85,7 +85,7 @@ export const useLineView = ({
         if (line.name === 'CR') {
             const { api, isLoading, isUnavailable } = commuterRail;
             const status = isLoading ? 'loading' : isUnavailable ? 'unavailable' : 'ready';
-            if (showAllGroups) {
+            if (isShowingAllGroups) {
                 const count = countTrains(line, api);
                 return { line, api, status, category: crCategory, count, onSelectTrain };
             }
