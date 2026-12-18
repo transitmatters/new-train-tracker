@@ -1,6 +1,7 @@
+import { X } from 'lucide-react';
+
 import { usePrediction } from '../../hooks/usePrediction';
 import { Carriage, OccupancyStatus } from '../../types';
-import { CloseIcon } from './icons';
 import { ListedTrain } from './useLineTrains';
 
 const OCCUPANCY_COLORS: Record<OccupancyStatus, string> = {
@@ -57,7 +58,7 @@ export const TrainHeading: React.FC<{ listed: ListedTrain; onClose: () => void }
             </p>
         </div>
         <button type="button" className="app-icon-button" aria-label="Close" onClick={onClose}>
-            <CloseIcon />
+            <X className="app-icon" />
         </button>
     </div>
 );

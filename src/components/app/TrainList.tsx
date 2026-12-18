@@ -1,5 +1,6 @@
+import { Snowflake } from 'lucide-react';
+
 import { isCategoryInSeason } from '../../seasons';
-import { SnowflakeIcon } from './icons';
 import { TrainGroup } from './useLineTrains';
 import { LineView } from './useLineView';
 
@@ -22,7 +23,7 @@ export const TrainList: React.FC<{ view: LineView; groups: TrainGroup[] }> = ({ 
                                     </span>
                                     {train.isHolidayCar && isCategoryInSeason('holiday') && (
                                         <span className="app-list-holiday" title="Holiday train">
-                                            <SnowflakeIcon />
+                                            <Snowflake className="app-icon" />
                                             <span className="screenreader-only">Holiday train</span>
                                         </span>
                                     )}

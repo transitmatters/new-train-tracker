@@ -121,6 +121,13 @@ html:has(.app-scroll[data-selected='true']) {
     scroll-padding-bottom: 23rem;
 }
 
+/* Lets the end of the map scroll clear of the donate bar */
+.app:has(> .donate-card) .app-scroll::after {
+    content: '';
+    flex: none;
+    height: 4rem;
+}
+
 .app .line-pane svg {
     flex: none;
     /* Markers at the edge are wider than the line they're on */
@@ -462,7 +469,7 @@ html:has(.app-scroll[data-selected='true']) {
     padding: 0.25rem 1rem;
 }
 
-.app-about a:not(.donate-card-button) {
+.app-about a {
     display: inline-block;
     padding: 0.75rem 0;
     color: inherit;
@@ -569,6 +576,12 @@ html:has(.app-scroll[data-selected='true']) {
     .app-scroll,
     .app-scroll[data-selected='true'] {
         padding: 1.5rem 0 3rem;
+    }
+
+    /* Centered under the map, not the panel */
+    .app .donate-card {
+        right: var(--app-panel-width);
+        bottom: 1.25rem;
     }
 
     .app-panel,
@@ -684,6 +697,11 @@ html:has(.app-scroll[data-selected='true']) {
         inset: auto max(0.5rem, env(safe-area-inset-right, 0px)) 0 auto;
         width: 22rem;
         max-height: 92dvh;
+    }
+
+    /* There isn't room for both */
+    .app:has(.app-sheet.is-open) .donate-card {
+        visibility: hidden;
     }
 }
 

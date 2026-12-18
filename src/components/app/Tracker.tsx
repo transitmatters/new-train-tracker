@@ -3,12 +3,13 @@ The whole page: tabs for the lines, a map, and a sheet for the train you tap. Wi
 a panel listing the trains. The tabs are at the top because phone browsers put their own toolbar at
 the bottom.
 */
+import { Info } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 
 import { commuterRailGroups } from '../../commuterRail';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import logo from '../../images/logo.svg';
-import { InfoIcon } from './icons';
+import { DonateCard } from '../DonateCard';
 import { About, AboutHeading } from './About';
 import { CategoryFilter, GroupFilter } from './Filters';
 import { LineMap } from './LineMap';
@@ -62,7 +63,7 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                         aria-label="About New Train Tracker"
                         onClick={() => setIsAboutOpen(true)}
                     >
-                        <InfoIcon />
+                        <Info className="app-icon" />
                     </button>
                 </div>
                 <nav className="app-tabs" aria-label="Lines">
@@ -108,6 +109,7 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                     )}
                 </aside>
             )}
+            <DonateCard />
             <Sheet
                 label="Train details"
                 isOpen={!!selectedTrain}
