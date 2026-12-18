@@ -621,23 +621,87 @@ html:has(.app-scroll[data-selected='true']) {
 @media (min-width: 1024px) and (min-height: 501px) {
     .app {
         --app-panel-width: 22rem;
+        /* The part of the page the list of trains covers, which the map stays out of */
+        --app-panel-space: var(--app-panel-width);
         --app-header-height: 4rem;
+        /* Room for the most filters any line has, and the info button */
+        --app-header-end: 21.25rem;
         --line-scale-basis: 4px;
         display: grid;
-        grid-template: var(--app-header-height) 1fr / minmax(0, 1fr) var(--app-panel-width);
+        grid-template-rows: var(--app-header-height) 1fr;
     }
 
     html:has(.app-scroll[data-selected]) {
         scroll-padding: 6rem 0 2rem;
     }
 
+    .app[data-panel='closed'] {
+        --app-panel-space: 0px;
+    }
+
+    /* The tabs sit in the middle column, over the middle of the map. The filters and the info
+       button go above the list of trains, or at the right of the map with the list closed, in
+       room for the most filters any line has (Commuter Rail has fewer), so switching lines
+       doesn't move the tabs. */
     .app-top {
         top: 0;
-        grid-column: 1 / -1;
-        flex-direction: row;
+        display: grid;
+        grid-template-columns:
+            minmax(max-content, 1fr) auto minmax(0, 1fr)
+            calc(var(--app-panel-width) - 0.5rem);
         align-items: center;
-        gap: 1rem;
-        padding: 0 1.25rem;
+        column-gap: 0.5rem;
+        padding: 0;
+    }
+
+    .app[data-panel='closed'] .app-top {
+        grid-template-columns: minmax(max-content, 1fr) auto minmax(var(--app-header-end), 1fr);
+    }
+
+    .app-top > *,
+    .app-brand > * {
+        grid-row: 1;
+    }
+
+    .app-brand > a {
+        grid-column: 1;
+        justify-self: start;
+        margin-left: 1.25rem;
+    }
+
+    .app-brand h1 {
+        grid-column: 1;
+        justify-self: start;
+        margin-left: 11.25rem;
+    }
+
+    .app-top > .app-tabs {
+        grid-column: 2;
+    }
+
+    .app-top > .app-segments,
+    .app-brand .app-icon-button {
+        grid-column: 4;
+        justify-self: end;
+    }
+
+    .app[data-panel='closed'] .app-top > .app-segments,
+    .app[data-panel='closed'] .app-brand .app-icon-button {
+        grid-column: 3;
+    }
+
+    .app-top > .app-segments {
+        margin-right: calc(44px + 0.5rem + 1.25rem);
+    }
+
+    .app-brand .app-icon-button {
+        margin-right: 1.25rem;
+    }
+
+    /* Over the map, not the list of trains */
+    .app-top::after,
+    .app-snow {
+        right: var(--app-panel-space);
     }
 
     .app-brand {
@@ -654,8 +718,6 @@ html:has(.app-scroll[data-selected='true']) {
     }
 
     .app-top .app-tabs {
-        flex: 1;
-        justify-content: center;
         margin: 0;
     }
 
@@ -675,27 +737,17 @@ html:has(.app-scroll[data-selected='true']) {
     }
 
     .app .app-top .app-segments button {
-        padding: 0 clamp(0.5rem, 5vw - 2.75rem, 0.75rem);
-    }
-
-    .app-brand .app-icon-button {
-        order: 1;
-    }
-
-    /* Only over the map, not the panel */
-    .app-top::after,
-    .app-snow {
-        right: var(--app-panel-width);
+        min-width: 2.75rem;
+        padding: 0 0.5rem;
     }
 
     .app-scroll,
     .app-scroll[data-selected='true'] {
-        padding: 1.5rem 0 3rem;
+        padding: 1.5rem var(--app-panel-space) 3rem 0;
     }
 
-    /* Centered under the map, not the panel */
     .app .donate-card {
-        right: var(--app-panel-width);
+        right: var(--app-panel-space);
         bottom: 1.25rem;
     }
 
@@ -707,10 +759,13 @@ html:has(.app-scroll[data-selected='true']) {
         color: var(--app-ink);
     }
 
+    /* The list of trains is on the right, and closes to give the map the whole width */
     .app-panel {
-        position: sticky;
+        position: fixed;
         top: var(--app-header-height);
-        height: calc(100vh - var(--app-header-height));
+        right: 0;
+        bottom: 0;
+        z-index: 2;
         overflow: hidden auto;
         overscroll-behavior: contain;
     }
@@ -732,7 +787,7 @@ html:has(.app-scroll[data-selected='true']) {
         max-height: none;
         margin: 0;
         border-radius: 0;
-        box-shadow: none;
+        box-shadow: -4px 0 24px rgba(0, 0, 0, 0.2);
         opacity: 0;
         transform: none;
         transition:
@@ -759,8 +814,38 @@ html:has(.app-scroll[data-selected='true']) {
         margin: 0 auto 1rem;
     }
 
+    .app-panel-title .app-icon-button {
+        align-self: center;
+        margin: -0.5rem -0.5rem -0.5rem 0;
+        color: var(--app-ink-soft);
+    }
+
+    .app-panel-title span {
+        margin-left: auto;
+        padding-right: 0.25rem;
+    }
+
+    .app-panel-open {
+        position: fixed;
+        top: calc(var(--app-header-height) + 1rem);
+        right: 1.25rem;
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: none;
+        border-radius: 100px;
+        background: white;
+        color: var(--app-ink);
+        box-shadow:
+            var(--global-shadow),
+            0 2px 8px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+    }
+
     .app-maps {
-        --line-scale-basis: min(4px, (100vw - var(--app-panel-width) - 4rem) / 300);
+        --line-scale-basis: min(4px, (100vw - var(--app-panel-space) - 4rem) / 300);
         display: flex;
         align-items: flex-start;
         justify-content: center;
@@ -774,7 +859,15 @@ html:has(.app-scroll[data-selected='true']) {
     }
 }
 
-@media (min-width: 1280px) and (min-height: 501px) {
+/* The title fits beside the logo without pushing the tabs off center */
+@media (min-width: 1440px) and (min-height: 501px) {
+    .app[data-panel='closed'] .app-brand h1 {
+        display: block;
+        flex: none;
+    }
+}
+
+@media (min-width: 1600px) and (min-height: 501px) {
     .app-brand h1 {
         display: block;
         flex: none;

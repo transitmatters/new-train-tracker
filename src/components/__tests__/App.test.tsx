@@ -117,6 +117,27 @@ describe('App', () => {
         expect(container.querySelector('.train.tracked')).toBeNull();
     });
 
+    it('puts away the About sheet for a train that was tapped, and the other way round', async () => {
+        mockApi([orangeTrain]);
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const openSheets = () =>
+            [...container.querySelectorAll('.app-sheet.is-open')].map((sheet) =>
+                sheet.getAttribute('aria-label')
+            );
+
+        await user.click(await screen.findByRole('button', { name: 'About New Train Tracker' }));
+        expect(openSheets()).toEqual(['About']);
+
+        await openTrain(container);
+        expect(openSheets()).toEqual(['Train details']);
+
+        await user.click(screen.getByRole('button', { name: 'About New Train Tracker' }));
+        expect(openSheets()).toEqual(['About']);
+    });
+
     it('switches lines from the tabs', async () => {
         mockApi([orangeTrain]);
         renderWithProviders(<App />, { route: '/?line=Orange&category=vehicles' });

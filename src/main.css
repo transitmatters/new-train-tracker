@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400..800&display=swap');
 
 :root {
     --global-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
@@ -11,7 +11,7 @@
    toolbars, and draw the map behind them instead of cutting it off. */
 body {
     margin: 0;
-    font-family: 'Nunito', sans-serif;
+    font-family: 'Inter', sans-serif;
 }
 
 html,
@@ -90,12 +90,22 @@ a {
     padding: 0 4px;
 }
 
+/* The original footer, at the end of the page under the map */
 .footer {
-    font-size: 0.875rem;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: auto;
+    padding-inline: var(--space-md);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: white;
+    font-size: 0.8em;
+    text-shadow: var(--global-shadow);
 }
 
 .footer p {
-    margin: 0;
+    margin: var(--space-md) 0;
     text-align: center;
 }
 
