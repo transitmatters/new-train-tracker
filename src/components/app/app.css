@@ -216,13 +216,16 @@ html:has(.app-scroll[data-selected='true']) {
     font-weight: 700;
 }
 
+/* The outline keeps red on red, or any line on its own page, from disappearing */
 .app-bullet {
     display: grid;
     place-items: center;
+    box-sizing: border-box;
+    border: 2px solid white;
     width: 2.75rem;
     height: 2rem;
     border-radius: 100px;
-    background: rgba(0, 0, 0, 0.32);
+    background: var(--tab-color);
     font-size: 0.9375rem;
     font-weight: 800;
 }
@@ -462,6 +465,87 @@ html:has(.app-scroll[data-selected='true']) {
     color: var(--app-ink-soft);
 }
 
+/* Donate card: a slim bar along the bottom of the screen, under the sheets. It's the same shape and
+   shade as the filters, but opaque, since the map scrolls behind it. */
+.donate-card {
+    position: fixed;
+    inset: auto 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    max-width: 25rem;
+    margin: 0 auto;
+    padding: 0.25rem 0.125rem 0.25rem 1.25rem;
+    border-radius: 100px;
+    background: linear-gradient(rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.32)), var(--line-color);
+    box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.25);
+    color: white;
+    animation: donate-card-in 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.donate-card-text {
+    flex: 1;
+    line-height: 1.25;
+}
+
+.app .donate-card h2 {
+    font-size: 1rem;
+    line-height: inherit;
+}
+
+.donate-card p {
+    font-size: max(0.8125rem, 12px);
+}
+
+.donate-card-button {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.375rem;
+    padding: 0 1rem;
+    border-radius: 100px;
+    background: white;
+    color: #1b1b1f;
+    font-size: 0.9375rem;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color 150ms ease-out;
+}
+
+/* Extends the target to 44px */
+.donate-card-button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+}
+
+.donate-card-button:hover {
+    background: #e4e4e4;
+}
+
+@keyframes donate-card-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .donate-card {
+        animation: none;
+    }
+}
+
+@media screen and (max-width: 750px) {
+    :root {
+        /* Scales with the phone's width but stops at the desktop size, so tablets and landscape
+           phones don't get oversized text and spacing (it used to reach 30px at 750px). */
+        font-size: clamp(13px, 4vw, 16px);
+    }
+}
+
 /* About */
 .app-about {
     display: grid;
@@ -485,9 +569,12 @@ html:has(.app-scroll[data-selected='true']) {
         background: #f0f0f3;
     }
 
-    .app .app-segments button:not([aria-pressed='true']):hover,
-    .app-tabs button:not([aria-current]):hover .app-bullet {
+    .app .app-segments button:not([aria-pressed='true']):hover {
         background: rgba(0, 0, 0, 0.25);
+    }
+
+    .app-tabs button:not([aria-current]):hover .app-bullet {
+        filter: brightness(0.85);
     }
 
     .app .app-icon-button:hover {

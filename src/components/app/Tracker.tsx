@@ -75,7 +75,12 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                             aria-label={`${LINE_TITLES[tabLine.name]}, ${pluralizeTrains(counts.get(tabLine.name) ?? 0)}`}
                             onClick={() => goToLine(tabLine.name)}
                         >
-                            <span className="app-bullet">{tabLine.abbreviation}</span>
+                            <span
+                                className="app-bullet"
+                                style={{ '--tab-color': tabLine.colorSecondary }}
+                            >
+                                {tabLine.abbreviation}
+                            </span>
                             <span>{counts.get(tabLine.name)}</span>
                         </button>
                     ))}
