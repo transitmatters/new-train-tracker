@@ -7,6 +7,7 @@ import { prerenderLine } from '../prerender';
 import { MBTAApiReady } from '../hooks/useMbtaApi';
 import { Color, Pair, StationPositions, Line as TLine, Train } from '../types';
 import { TrainDisplay } from './TrainDisplay';
+import { TrainErrorBoundary } from './TrainErrorBoundary';
 import { abbreviateStationNameForMap, getRouteColor, getTrainRoutePairsForLine } from './util';
 
 interface LineProps {
@@ -115,14 +116,18 @@ export const Line: React.FC<LineProps> = ({ api, line, onSelectTrain, selectedTr
 
     const renderTrains = () => {
         return sortedTrainRoutePairs.map(({ train, route }) => (
-            <TrainDisplay
+            <TrainErrorBoundary
                 key={train.label}
-                train={train}
-                route={route}
-                colors={colors}
-                onSelect={onSelectTrain}
-                isSelected={train.vehicleId === selectedTrainId}
-            />
+                resetKey={`${train.stationId} ${train.latitude} ${train.longitude}`}
+            >
+                <TrainDisplay
+                    train={train}
+                    route={route}
+                    colors={colors}
+                    onSelect={onSelectTrain}
+                    isSelected={train.vehicleId === selectedTrainId}
+                />
+            </TrainErrorBoundary>
         ));
     };
 

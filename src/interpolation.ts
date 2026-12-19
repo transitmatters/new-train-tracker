@@ -52,24 +52,20 @@ export const interpolateTrainOffset = (train: Train, stations: Station[] | undef
 };
 
 export const createInterpolatorForSegments = (segments: Segment[]) => {
+    const totalLength = segments.reduce((sum, segment) => sum + segment.length, 0);
     return (partialLength: number) => {
-        let accumulatedLength = 0;
+        // A train just past either end of the line as drawn (in a yard, or a rounding error at the
+        // last station) goes at that end, rather than nowhere
+        const length = Math.min(Math.max(partialLength, 0), totalLength);
+        let lengthBefore = 0;
         let ptr = 0;
-        while (accumulatedLength <= partialLength) {
-            accumulatedLength += segments[ptr].length;
-            if (accumulatedLength < partialLength) {
-                if (ptr < segments.length - 1) {
-                    ++ptr;
-                } else {
-                    throw new Error('Ran out of track while mapping position to segment!');
-                }
-            } else {
-                break;
-            }
+        while (ptr < segments.length - 1 && lengthBefore + segments[ptr].length < length) {
+            lengthBefore += segments[ptr].length;
+            ++ptr;
         }
         const segment = segments[ptr];
-        const overshootWithinSegment = accumulatedLength - partialLength;
-        return segment.get(1 - overshootWithinSegment / segment.length);
+        const fraction = segment.length > 0 ? (length - lengthBefore) / segment.length : 1;
+        return segment.get(Math.min(Math.max(fraction, 0), 1));
     };
 };
 
