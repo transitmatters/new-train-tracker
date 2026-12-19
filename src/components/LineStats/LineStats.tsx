@@ -5,7 +5,7 @@ import { LineStatsTable } from './LineStatsTable';
 import './LineStats.css';
 
 interface Props {
-    line: LineName;
+    line: Exclude<LineName, 'CR'>;
 }
 
 export const LineStats: React.FunctionComponent<Props> = ({ line }) => {

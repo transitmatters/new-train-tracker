@@ -1,15 +1,11 @@
+import { X } from 'lucide-react';
 import { useState } from 'react';
 
 import { useDismissal } from '../hooks/useDismissal';
-import { FlapBoard } from './FlapBoard/FlapBoard';
 
 const DONATE_URL = 'https://transitmatters.org/donate?utm_source=ntt&utm_medium=donate-card';
 const DISMISSAL_KEY = 'ntt:donate-card:dismissedAt';
 const DONATE_RESHOW_AFTER_MS = 180 * 24 * 60 * 60 * 1000;
-
-// Leading spaces centre the shorter phrases on the 16-tile board.
-const BOARD_PHRASES = ['KEEP NTT RUNNING', '  RIDER FUNDED', '  DONATE TODAY'];
-const THANKS_PHRASES = ['  DONATE TODAY', '   THANK YOU!'];
 
 const trackEvent = (path: string, title: string) => {
     window.goatcounter?.count?.({ path, title, event: true });
@@ -38,29 +34,10 @@ export const DonateCard: React.FC = () => {
 
     return (
         <aside className="donate-card" aria-label="Support TransitMatters">
-            <button
-                type="button"
-                className="donate-card-close"
-                aria-label="Dismiss donation request"
-                onClick={handleClose}
-            >
-                ×
-            </button>
-            <h2 className="donate-card-heading">
-                <span className="screenreader-only">
-                    {thanked ? 'Thank you!' : 'Keep NTT running. Donate today.'}
-                </span>
-                <FlapBoard
-                    key={thanked ? 'thanks' : 'ask'}
-                    phrases={thanked ? THANKS_PHRASES : BOARD_PHRASES}
-                    width={16}
-                    holdMs={thanked ? 400 : 2400}
-                />
-            </h2>
-            <p className="donate-card-body">
-                New Train Tracker is free and built by volunteers at TransitMatters, a nonprofit.
-                Your donation keeps it online.
-            </p>
+            <div className="donate-card-text">
+                <h2>{thanked ? 'Thank you!' : 'Keep NTT running'}</h2>
+                <p>Built by volunteers</p>
+            </div>
             <a
                 className="donate-card-button"
                 href={DONATE_URL}
@@ -70,6 +47,14 @@ export const DonateCard: React.FC = () => {
             >
                 Donate
             </a>
+            <button
+                type="button"
+                className="app-icon-button"
+                aria-label="Dismiss donation request"
+                onClick={handleClose}
+            >
+                <X className="app-icon" />
+            </button>
         </aside>
     );
 };

@@ -20,7 +20,7 @@ describe('DonateCard', () => {
             'https://transitmatters.org/donate?utm_source=ntt&utm_medium=donate-card'
         );
         expect(link).toHaveAttribute('target', '_blank');
-        expect(screen.getByRole('heading')).toHaveTextContent('Keep NTT running. Donate today.');
+        expect(screen.getByRole('heading')).toHaveTextContent('Keep NTT running');
     });
 
     test('closing hides the card and keeps it hidden on the next visit', async () => {

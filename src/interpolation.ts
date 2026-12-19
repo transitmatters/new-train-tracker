@@ -1,4 +1,4 @@
-import { Segment, Station, Train } from './types';
+import { Route, Segment, Station, Train } from './types';
 
 const geoDistance = (from: Station | Train, to: Station | Train) => {
     return Math.sqrt((from.latitude - to.latitude) ** 2 + (from.longitude - to.longitude) ** 2);
@@ -52,23 +52,56 @@ export const interpolateTrainOffset = (train: Train, stations: Station[] | undef
 };
 
 export const createInterpolatorForSegments = (segments: Segment[]) => {
+    const totalLength = segments.reduce((sum, segment) => sum + segment.length, 0);
     return (partialLength: number) => {
-        let accumulatedLength = 0;
+        // A train just past either end of the line as drawn (in a yard, or a rounding error at the
+        // last station) goes at that end, rather than nowhere
+        const length = Math.min(Math.max(partialLength, 0), totalLength);
+        let lengthBefore = 0;
         let ptr = 0;
-        while (accumulatedLength <= partialLength) {
-            accumulatedLength += segments[ptr].length;
-            if (accumulatedLength < partialLength) {
-                if (ptr < segments.length - 1) {
-                    ++ptr;
-                } else {
-                    throw new Error('Ran out of track while mapping position to segment!');
-                }
-            } else {
-                break;
-            }
+        while (ptr < segments.length - 1 && lengthBefore + segments[ptr].length < length) {
+            lengthBefore += segments[ptr].length;
+            ++ptr;
         }
         const segment = segments[ptr];
-        const overshootWithinSegment = accumulatedLength - partialLength;
-        return segment.get(1 - overshootWithinSegment / segment.length);
+        const fraction = segment.length > 0 ? (length - lengthBefore) / segment.length : 1;
+        return segment.get(Math.min(Math.max(fraction, 0), 1));
     };
 };
+
+/*
+Places a train at the closest point on the straight lines between stations, ignoring which station
+it's headed to. interpolateTrainOffset assumes a train just left the station before that one, which
+isn't true of one that skips stations.
+*/
+export const projectTrainOffset = (
+    train: Pick<Train, 'latitude' | 'longitude'>,
+    stations: Station[] | undefined
+) => {
+    // A degree of longitude is shorter than one of latitude
+    const longitudeScale = Math.cos((train.latitude * Math.PI) / 180);
+    const toRelative = ({ latitude, longitude }: Station) => ({
+        x: (longitude - train.longitude) * longitudeScale,
+        y: latitude - train.latitude,
+    });
+
+    let closest: { offset: number; distance: number } | undefined;
+    stations?.slice(1).forEach((to, index) => {
+        const from = stations[index];
+        const a = toRelative(from);
+        const b = toRelative(to);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const fraction = Math.min(1, Math.max(0, -(a.x * dx + a.y * dy) / (dx ** 2 + dy ** 2)));
+        const distance = Math.hypot(a.x + fraction * dx, a.y + fraction * dy);
+        if (!closest || distance < closest.distance) {
+            closest = { offset: from.offset + fraction * (to.offset - from.offset), distance };
+        }
+    });
+    return closest?.offset;
+};
+
+export const getTrainOffset = (train: Train, route: Route) =>
+    route.isPlacedByLocation
+        ? projectTrainOffset(train, route.stations)
+        : interpolateTrainOffset(train, route.stations);

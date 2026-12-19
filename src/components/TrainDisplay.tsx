@@ -1,11 +1,9 @@
-import { useState, useContext, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import classNames from 'classnames';
 import { Spring } from 'react-spring/renderprops';
-import { elementScrollIntoView } from 'seamless-scroll-polyfill';
 
-import { interpolateTrainOffset } from '../interpolation';
-import { PopoverContainerContext, prefersReducedMotion } from './util';
-import { TrainPopover } from './TrainPopover';
+import { getTrainOffset } from '../interpolation';
+import { prefersReducedMotion } from './util';
 import { Color, Route, Train } from '../types';
 import { isHolidaySeason } from '../seasons';
 
@@ -14,18 +12,6 @@ const getSpringConfig = () => {
         return { duration: 0 };
     }
     return undefined;
-};
-
-const getBoundingRectWithinParent = (element: SVGGElement, parent: HTMLDivElement) => {
-    const elementRect = element.getBoundingClientRect();
-    const parentRect = parent.getBoundingClientRect();
-
-    return {
-        width: elementRect.width,
-        height: elementRect.height,
-        top: elementRect.top - parentRect.top,
-        left: elementRect.left - parentRect.left,
-    };
 };
 
 const drawEquilateralTriangle = (radius: number) =>
@@ -43,61 +29,33 @@ export const TrainDisplay = ({
     train,
     route,
     colors,
-    focusOnMount,
-    labelPosition,
-    onFocus,
-    onBlur,
+    onSelect,
+    isSelected,
 }: {
     train: Train;
     route: Route;
     colors: Color;
-    focusOnMount: boolean;
-    labelPosition: string | undefined;
-    onFocus: () => void;
-    onBlur: () => void;
+    onSelect: (train: Train) => void;
+    isSelected: boolean;
 }) => {
     const { direction, isPrideCar } = train;
     // Holiday wraps come off after the season, so only decorate them while it's in season
     const isHolidayCar = train.isHolidayCar && isHolidaySeason();
 
-    const { pathInterpolator, stations } = route;
+    const { pathInterpolator } = route;
 
     const [element, setElement] = useState<SVGGElement | null>(null);
-    const [isTracked, setIsTracked] = useState<boolean>(false);
-    const [shouldAutoFocus, setShouldAutoFocus] = useState<boolean>(focusOnMount);
-
-    const offset = interpolateTrainOffset(train, stations);
-    const popoverContainer = useContext(PopoverContainerContext);
-
-    const handleFocus = () => {
-        setIsTracked(true);
-        if (onFocus) {
-            onFocus();
-        }
-    };
-
-    const handleBlur = () => {
-        setIsTracked(false);
-        if (onBlur) {
-            onBlur();
-        }
-    };
+    const offset = getTrainOffset(train, route);
 
     useEffect(() => {
-        if (element && isTracked) {
-            elementScrollIntoView(element, {
+        if (element && isSelected) {
+            // The page's scroll-padding keeps the train clear of the header and the sheet
+            element.scrollIntoView({
                 behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                 block: 'center',
             });
         }
-    }, [element, isTracked]);
-
-    useEffect(() => {
-        if (element && shouldAutoFocus) {
-            setShouldAutoFocus(false);
-            element.focus();
-        }
-    }, [element, shouldAutoFocus]);
+    }, [element, isSelected]);
 
     const renderTrainMarker = (isFourCar: boolean, correctedTheta: number) => {
         const prideColors = ['#e40303', '#ff8c00', '#ffed00', '#008018', '#0066ff', '#732982'];
@@ -111,7 +69,7 @@ export const TrainDisplay = ({
                     cy={0}
                     r={3.326}
                     fill={colors.train}
-                    stroke={!isPrideCar && !isHolidayCar && isTracked ? 'white' : 'none'}
+                    stroke={isSelected ? 'white' : 'none'}
                     textAnchor="middle"
                 />
                 {isPrideCar && (
@@ -212,7 +170,7 @@ export const TrainDisplay = ({
                             cy={-3}
                             r={2}
                             fill={'#ffffff'}
-                            stroke={isTracked ? 'white' : undefined}
+                            stroke={isSelected ? 'white' : undefined}
                             textAnchor="middle"
                             style={{ filter: 'drop-shadow( 0px 0px 1px rgba(0, 0, 0, .3))' }}
                         />
@@ -235,31 +193,22 @@ export const TrainDisplay = ({
                 return (
                     <>
                         <g
-                            className={classNames('train', isTracked && 'tracked')}
+                            className={classNames('train', isSelected && 'tracked')}
                             tabIndex={0}
                             role="listitem"
                             ref={setElement}
                             transform={`translate(${x}, ${y}) rotate(${correctedTheta})`}
-                            onFocus={handleFocus}
-                            onClick={() => element?.focus()}
-                            onBlur={handleBlur}
+                            onClick={() => onSelect(train)}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Enter') {
+                                    onSelect(train);
+                                }
+                            }}
                         >
+                            {/* Finger-sized target; the marker itself is only about 26px */}
+                            <circle r={5.8} fill="transparent" />
                             {renderTrainMarker(train.isFourCar, correctedTheta)}
                         </g>
-                        {popoverContainer && element && (
-                            <TrainPopover
-                                train={train}
-                                route={route}
-                                colors={colors}
-                                container={popoverContainer}
-                                isVisible={isTracked}
-                                fixedPositionStrategy={labelPosition}
-                                referenceRect={getBoundingRectWithinParent(
-                                    element,
-                                    popoverContainer
-                                )}
-                            />
-                        )}
                     </>
                 );
             }}

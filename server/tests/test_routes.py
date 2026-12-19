@@ -7,6 +7,7 @@ the translation has a long history of off-by-one and typo regressions.
 
 import pytest
 
+import chalicelib.routes as routes
 from chalicelib.routes import (
     DEFAULT_ROUTE_IDS,
     GREEN_ROUTE_IDS,
@@ -124,3 +125,11 @@ def test_stop_belongs_to_custom_route_is_always_true_off_the_red_line():
 def test_get_line_for_route(route, expected):
     # last_seen.py keys its S3 payload by this, and the frontend reads those keys.
     assert get_line_for_route(route) == expected
+
+
+def test_commuter_rail_branches_are_derived_from_the_stations_on_the_trip():
+    derive = routes.derive_commuter_rail_route_name
+    assert derive("CR-Newburyport", ["place-north", "place-ER-0183", "place-GB-0353"]) == "CR-Rockport"
+    assert derive("CR-Newburyport", ["place-north", "place-ER-0183", "place-ER-0362"]) == "CR-Newburyport"
+    assert derive("CR-NewBedford", ["place-NBM-0374", "place-FRS-0109"]) == "CR-FallRiver"
+    assert derive("CR-Fitchburg", []) == "CR-Fitchburg"

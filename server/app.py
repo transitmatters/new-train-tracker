@@ -53,6 +53,26 @@ def trains(route_ids_string):
     return Response(json.dumps(vehicle_data), headers={"Cache-Control": realtime_cache_control(expiry, 5)})
 
 
+# returns every Commuter Rail train
+# Cost: the frontend polls this every 15s only while the CR tab is open (every 5 minutes otherwise), and CloudFront
+# shares each response between clients, so it adds at most about one Lambda call per 10s per edge location.
+@app.route("/commuter-rail", cors=cors_config)
+def commuter_rail():
+    try:
+        trains, expiry = asyncio.run(mbta_api.commuter_rail_with_expiry())
+    except Exception as e:
+        print(f"[commuter_rail] API error: {e}")
+        return Response(
+            json.dumps({"error": "Commuter Rail data is unavailable"}),
+            status_code=502,
+            headers={"Content-Type": "application/json", "Cache-Control": "no-store"},
+        )
+    return Response(
+        json.dumps(trains),
+        headers={"Content-Type": "application/json", "Cache-Control": realtime_cache_control(expiry, 5)},
+    )
+
+
 # takes a single route id
 # returns a JSON object containing all stops in route
 @app.route("/stops/{route_id}", cors=cors_config)

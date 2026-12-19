@@ -7,7 +7,9 @@ const isValidPrediction = (data: unknown): data is Prediction => {
         data !== null &&
         typeof data === 'object' &&
         'departure_time' in data &&
-        data.departure_time !== 'null'
+        data.departure_time !== 'null' &&
+        // Trains have no departure from the last stop of their trip
+        data.departure_time !== null
     );
 };
 

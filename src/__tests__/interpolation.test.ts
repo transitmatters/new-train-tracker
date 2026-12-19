@@ -135,12 +135,14 @@ describe('createInterpolatorForSegments', () => {
         expect(createInterpolatorForSegments(segments)(30).x).toBeCloseTo(30);
     });
 
-    /*
-    The bounds guard used to be `ptr < segments.length`, so ptr ran one past the
-    end and the next iteration threw a TypeError on segments[ptr].length -- the
-    explicit error below was unreachable.
-    */
-    it('throws a descriptive error past the end of the track', () => {
-        expect(() => createInterpolatorForSegments(segments)(31)).toThrow(/Ran out of track/);
+    // A train in a yard past the last station, or a rounding error there, used to throw and blank
+    // the whole map
+    it('puts a position past the end of the track at its end', () => {
+        expect(createInterpolatorForSegments(segments)(31).x).toBeCloseTo(30);
+        expect(createInterpolatorForSegments(segments)(30.0000001).x).toBeCloseTo(30);
+    });
+
+    it('puts a position before the start of the track at its start', () => {
+        expect(createInterpolatorForSegments(segments)(-1).x).toBeCloseTo(0);
     });
 });

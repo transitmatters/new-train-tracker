@@ -179,7 +179,6 @@ export const orangeLine: Line = {
     colorSecondary: '#e66f00',
     color: '#ffaa21',
     getStationLabelPosition: () => 'right',
-    fixedTrainLabelPosition: 'right',
     routes: {
         Orange: {
             shape: [
@@ -261,7 +260,6 @@ export const blueLine: Line = {
     colorSecondary: '#3434D1',
     color: '#7CA5E3',
     getStationLabelPosition: () => 'right',
-    fixedTrainLabelPosition: 'right',
     routes: {
         Blue: {
             shape: [
@@ -287,7 +285,6 @@ export const mattapanLine: Line = {
     color: '#E37C7C',
     colorSecondary: '#D13434',
     getStationLabelPosition: () => 'right',
-    fixedTrainLabelPosition: 'right',
     routes: {
         Mattapan: {
             shape: [
