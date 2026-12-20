@@ -1,28 +1,23 @@
 import { useEffect, useLayoutEffect } from 'react';
 import Favicon from 'react-favicon';
 
+import { commuterRailLine } from '../commuterRail';
 import { greenLine, orangeLine, redLine, blueLine, mattapanLine } from '../lines';
 import { useMbtaApi } from '../hooks/useMbtaApi';
+import { useCommuterRail } from '../hooks/useCommuterRail';
 
-import { Line } from './Line';
-import { Header } from './Header';
-import { Footer } from './Footer';
 import { ActionBanner } from './ActionBanner';
-import { DonateCard } from './DonateCard';
 import { BetaRumNotice } from './BetaRumNotice';
-import { LineTabPicker } from './LineTabPicker';
-import { LineStats } from './LineStats/LineStats';
 import { setCssVariable } from './util';
 
 import favicon from '../images/favicon.png';
-import { CategoryTabPicker } from './CategoryTabPicker';
+import { Tracker } from './app/Tracker';
 import { LineName, Line as TLine } from '../types';
 
 import { useSearchParams } from 'react-router-dom';
 import { useLineSearchParam, useCategorySearchParam } from '../hooks/searchParams';
-import { TrophySpin } from 'react-loading-indicators';
 
-const lineByTabId: Record<LineName, TLine> = {
+const subwayLines: Record<Exclude<LineName, 'CR'>, TLine> = {
     Green: greenLine,
     Orange: orangeLine,
     Red: redLine,
@@ -30,13 +25,21 @@ const lineByTabId: Record<LineName, TLine> = {
     Mattapan: mattapanLine,
 };
 
+const allLines = [...Object.values(subwayLines), commuterRailLine];
+
 export const App: React.FC = () => {
     const [searchParams] = useSearchParams();
     const [lineSearchParam, setLineSearchParam] = useLineSearchParam();
     const [ageSearchParam] = useCategorySearchParam();
 
-    const api = useMbtaApi(Object.values(lineByTabId), ageSearchParam);
-    const selectedLine = lineByTabId[lineSearchParam];
+    const api = useMbtaApi(Object.values(subwayLines), ageSearchParam);
+
+    // Commuter Rail isn't sorted into old and new trains, so it shows all of them unless they're
+    // being narrowed down to the holiday ones
+    const isCommuterRail = lineSearchParam === 'CR';
+    const commuterRailCategory = ageSearchParam === 'holiday' ? 'holiday' : 'vehicles';
+    const commuterRail = useCommuterRail(isCommuterRail, commuterRailCategory);
+    const selectedLine = isCommuterRail ? commuterRailLine : subwayLines[lineSearchParam];
 
     useLayoutEffect(() => {
         const backgroundColor = selectedLine.colorSecondary;
@@ -55,7 +58,7 @@ export const App: React.FC = () => {
             return;
         }
 
-        const lineWithTrains = Object.values(lineByTabId).find((line) => {
+        const lineWithTrains = Object.values(subwayLines).find((line) => {
             const routeIds = Object.keys(line.routes);
             if (api.trainsByRoute) {
                 return routeIds.some((routeId) => api.trainsByRoute![routeId].length > 0);
@@ -68,45 +71,17 @@ export const App: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [api.isReady]);
 
-    useEffect(() => {
-        const listener = (evt: KeyboardEvent) => {
-            if (evt.key === 'Tab') {
-                setCssVariable('--focus-outline-style', '0px 0px 0px 2px white');
-            }
-        };
-        document.addEventListener('keydown', listener);
-        return () => document.removeEventListener('keydown', listener);
-    }, []);
-
-    const renderControls = () => {
-        return (
-            <div className={'selectors'}>
-                <CategoryTabPicker tabColor={selectedLine.color} />
-                {api.trainsByRoute && (
-                    <LineTabPicker
-                        lines={Object.values(lineByTabId)}
-                        trainsByRoute={api.trainsByRoute}
-                    />
-                )}
-            </div>
-        );
-    };
-
     return (
         <>
             <Favicon url={favicon} />
             <ActionBanner />
-            <Header controls={renderControls()} />
-            {api.isReady ? (
-                <Line key={selectedLine?.name} line={selectedLine} api={api} age={ageSearchParam} />
-            ) : (
-                <div style={{ marginBottom: 'auto', marginTop: 'auto', alignSelf: 'center' }}>
-                    <TrophySpin color={selectedLine.color} size="large" text="Loading Trains" />
-                </div>
-            )}
-            <DonateCard />
-            <LineStats line={selectedLine?.name} />
-            <Footer version={process.env.GIT_ABR_VERSION} />
+            <Tracker
+                lines={allLines}
+                selectedLine={selectedLine}
+                subwayApi={api}
+                commuterRail={commuterRail}
+                category={ageSearchParam}
+            />
             <BetaRumNotice />
         </>
     );

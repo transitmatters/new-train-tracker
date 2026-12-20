@@ -1,10 +1,7 @@
 .stats-container {
     text-align: center;
-    color: white;
     box-sizing: border-box;
     width: 100%;
-    padding-inline: var(--gutter);
-    margin-top: var(--space-xl);
 }
 
 summary {
@@ -17,7 +14,6 @@ details summary {
 
 .stats-table {
     margin: 0 auto;
-    color: white;
     max-width: 100%;
     min-width: min(300px, 100%);
     text-align: center;

@@ -1,7 +1,4 @@
-import { createContext } from 'react';
 import { Color, Route, Routes, Train } from '../types';
-
-export const PopoverContainerContext = createContext<HTMLDivElement | null>(null);
 
 export const getTrainRoutePairsForLine = (
     trainsByRoute: Record<string, Train[]>,
@@ -37,14 +34,20 @@ export const prefersReducedMotion = () => {
 Station-name abbreviations for the SVG map, where horizontal space is tight.
 
 Deliberately a different table from the one in labels.tsx, which abbreviates for
-the popover: the map shortens "Boston College" to "B.C.", the popover leaves it
+the train details: the map shortens "Boston College" to "B.C.", the details leave it
 alone. Both are tested so the divergence is visible rather than surprising.
 */
 export const abbreviateStationNameForMap = (station: string) =>
     station
         .replace('Boston College', 'B.C.')
         .replace('Hynes Convention Center', 'Hynes')
-        .replace('Heath Street', 'Heath');
+        .replace('Heath Street', 'Heath')
+        .replace('Forge Park/495', 'Forge Park')
+        .replace('Needham Heights', 'Needham')
+        .replace('Wickford Junction', 'Wickford Jct')
+        .replace('Fall River Depot', 'Fall River')
+        .replace('Weymouth Landing/East Braintree', 'Weymouth Landing')
+        .replace('Dedham Corporate Center', 'Dedham Corp. Center');
 
 /* Routes other than the focused one are dimmed; with nothing focused, all are full. */
 export const getRouteColor = (

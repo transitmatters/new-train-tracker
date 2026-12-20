@@ -1,6 +1,6 @@
 {
     "name": "new-train-tracker",
-    "version": "2.5.0",
+    "version": "3.0.0",
     "description": "New Train Tracker by TransitMatters",
     "main": "index.tsx",
     "scripts": {
@@ -33,19 +33,18 @@
     },
     "homepage": "https://github.com/transitmatters/new-train-tracker#readme",
     "dependencies": {
-        "@ariakit/react": "^0.4.16",
         "@datadog/browser-rum": "^7.15.0",
         "@tanstack/react-query": "^5.72.1",
         "bezier-js": "^6.1.4",
         "classnames": "^2.5.1",
         "dayjs": "^1.11.19",
+        "lucide-react": "^1.94.0",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
         "react-favicon": "2.0.7",
         "react-loading-indicators": "^1.0.1",
         "react-router-dom": "^7.5.3",
-        "react-spring": "^8.0.27",
-        "seamless-scroll-polyfill": "^2.3.4"
+        "react-spring": "^8.0.27"
     },
     "devDependencies": {
         "@testing-library/jest-dom": "^6.9.1",
