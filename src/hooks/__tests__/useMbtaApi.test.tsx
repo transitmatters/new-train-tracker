@@ -153,17 +153,20 @@ describe('useMbtaApi', () => {
             expect(result.current.isReady).toBe(true);
         });
 
-        it('keeps the last trains if it already had some', async () => {
+        it('keeps the last trains if it already had some, and asks no more often than usual', async () => {
             const routes: Record<string, unknown> = happyPath();
-            mockFetchJson(routes);
+            const fetchMock = mockFetchJson(routes);
             const { result } = renderHookWithProviders(() => useMbtaApi([redLine]));
             await advance(0);
 
             delete routes['/trains/Red-A,Red-B'];
+            fetchMock.mockClear();
             await advance(60_000);
 
             expect(result.current.isReady).toBe(true);
             expect(result.current.trainsByRoute!['Red-A']).toHaveLength(1);
+            // Errors aren't cached, so each of these is a Lambda call and an MBTA request
+            expect(fetchMock).toHaveBeenCalledTimes(4);
         });
     });
 });

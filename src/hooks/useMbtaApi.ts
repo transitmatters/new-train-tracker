@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 
 import { Line, Route, Station, Train, VehicleCategory } from '../types';
 import { ONE_DAY, FIFTEEN_SECONDS } from '../constants';
-import { useQueries, useQuery, UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient, UseQueryResult } from '@tanstack/react-query';
 import {
     MBTAApiResponse,
     filterTrains,
@@ -42,6 +42,7 @@ export const useMbtaApi = (
         .sort((a, b) => (a > b ? 1 : -1));
 
     const routeNamesKey = routeNames.join(',');
+    const queryClient = useQueryClient();
 
     // Get all trains for all routes
     const trainsQuery = useQuery({
@@ -51,7 +52,10 @@ export const useMbtaApi = (
         enabled: !!routeNames,
         staleTime: FIFTEEN_SECONDS,
         refetchInterval: FIFTEEN_SECONDS,
-        retry: 3,
+        // Once there are trains to show, the next poll is the retry. CloudFront doesn't cache errors, so
+        // trying any sooner would multiply Lambda calls and MBTA requests during an outage.
+        retry: (failureCount) =>
+            failureCount < 3 && !queryClient.getQueryData(['getTrains', routeNames]),
         retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     });
     const allTrains = trainsQuery.data;

@@ -16,6 +16,8 @@ import app as chalice_app
 import chalicelib.mbta_api as mbta_api
 import chalicelib.secrets as secrets
 
+from tests.conftest import FakeGetV3, FakeGetV3WithExpiry
+
 
 def test_all_routes_registered():
     """Importing app.py works and every public route is still wired up.
@@ -58,16 +60,19 @@ def test_trains_route_splits_ids_and_sets_cache_header(monkeypatch):
     assert response.headers["Cache-Control"].startswith("public, max-age=5, s-maxage=")
 
 
-def test_trains_route_is_not_cached_when_the_mbta_request_failed(monkeypatch):
-    async def fake_vehicle_data(route_ids):
-        return [], None
-
-    monkeypatch.setattr(mbta_api, "vehicle_data_with_expiry_for_routes", fake_vehicle_data)
+@pytest.mark.parametrize("path", ["/trains/Red-A", "/commuter-rail", "/stops/Red-A", "/routes/Red-A,Red-B"])
+def test_an_mbta_failure_is_an_uncached_error(monkeypatch, path):
+    # Only the MBTA call itself is faked, so this covers a cold Lambda with no stale copy to fall back on
+    monkeypatch.setattr(mbta_api, "getV3", FakeGetV3(error=Exception("MBTA 503")))
+    monkeypatch.setattr(mbta_api, "getV3_with_expiry", FakeGetV3WithExpiry(error=Exception("MBTA 503")))
 
     with Client(chalice_app.app) as client:
-        response = client.http.get("/trains/Red-A")
+        response = client.http.get(path)
 
-    # Otherwise one upstream blip would serve an empty map to every client.
+    # As a 200 [], one upstream blip would look like real data: an empty map, kept for a week by every browser
+    # that asked for stops or routes.
+    assert response.status_code == 502
+    assert "error" in json.loads(response.body)
     assert response.headers["Cache-Control"] == "no-store"
 
 
@@ -82,19 +87,6 @@ def test_commuter_rail_route_is_shared_cached(monkeypatch):
 
     assert json.loads(response.body) == [{"vehicleId": "1800"}]
     assert response.headers["Cache-Control"].startswith("public, max-age=5, s-maxage=")
-
-
-def test_commuter_rail_route_reports_an_mbta_failure(monkeypatch):
-    async def failing():
-        raise RuntimeError("429 Too Many Requests")
-
-    monkeypatch.setattr(mbta_api, "commuter_rail_with_expiry", failing)
-
-    with Client(chalice_app.app) as client:
-        response = client.http.get("/commuter-rail")
-
-    assert response.status_code == 502
-    assert response.headers["Cache-Control"] == "no-store"
 
 
 def test_stops_route_sets_long_cache_header(monkeypatch):
@@ -125,6 +117,19 @@ def test_routes_route_splits_ids_and_sets_long_cache_header(monkeypatch):
 
     assert received["route_ids"] == ["Red-A", "Red-B"]
     assert response.headers["Cache-Control"] == "public, max-age=604800"
+
+
+@pytest.mark.parametrize("path", ["/stops/Red-A", "/routes/Red-A,Red-B"])
+def test_empty_stops_and_routes_are_not_cached(monkeypatch, path):
+    monkeypatch.setattr(mbta_api, "getV3", FakeGetV3(result=[]))
+
+    with Client(chalice_app.app) as client:
+        response = client.http.get(path)
+
+    # The MBTA did answer, so this isn't an error, but it's not worth keeping for a week either
+    assert response.status_code == 200
+    assert json.loads(response.body) == []
+    assert response.headers["Cache-Control"] == "no-store"
 
 
 def test_predictions_route_passes_trip_and_stop(monkeypatch):

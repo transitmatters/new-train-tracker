@@ -98,13 +98,12 @@ async def test_vehicle_without_stop_is_skipped(monkeypatch):
     assert "G-NOSTOP" not in {v["vehicleId"] for v in vehicles}
 
 
-async def test_vehicle_data_returns_empty_list_on_api_error(monkeypatch):
+async def test_vehicle_data_raises_on_api_error(monkeypatch):
     monkeypatch.setattr(mbta_api, "getV3_with_expiry", FakeGetV3WithExpiry(error=Exception("429 Too Many Requests")))
 
-    assert await mbta_api.vehicle_data_for_routes(["Red-A"]) == []
-    # A failed fetch reports no expiry, so app.py marks the response no-store
-    # rather than letting CloudFront serve an empty map to every client.
-    assert await mbta_api.vehicle_data_with_expiry_for_routes(["Red-A"]) == ([], None)
+    # An empty list would be indistinguishable from no trains running
+    with pytest.raises(Exception, match="429"):
+        await mbta_api.vehicle_data_for_routes(["Red-A"])
 
 
 async def test_vehicle_data_reports_the_upstream_cache_expiry(monkeypatch):
@@ -379,10 +378,11 @@ async def test_stops_for_route_returns_stale_cache_on_error(monkeypatch):
     assert await mbta_api.stops_for_route("Red-B") == first
 
 
-async def test_stops_for_route_returns_empty_without_stale_cache(monkeypatch):
+async def test_stops_for_route_raises_without_stale_cache(monkeypatch):
     monkeypatch.setattr(mbta_api, "getV3", FakeGetV3(error=Exception("503")))
 
-    assert await mbta_api.stops_for_route("Red-B") == []
+    with pytest.raises(Exception, match="503"):
+        await mbta_api.stops_for_route("Red-B")
 
 
 async def test_routes_info_expands_red_branches(monkeypatch):
@@ -412,6 +412,13 @@ async def test_routes_info_returns_stale_cache_on_error(monkeypatch):
 
     monkeypatch.setattr(mbta_api, "getV3", FakeGetV3(error=Exception("503")))
     assert await mbta_api.routes_info(["Orange"]) == first
+
+
+async def test_routes_info_raises_without_stale_cache(monkeypatch):
+    monkeypatch.setattr(mbta_api, "getV3", FakeGetV3(error=Exception("503")))
+
+    with pytest.raises(Exception, match="503"):
+        await mbta_api.routes_info(["Orange"])
 
 
 async def test_trip_departure_predictions_returns_null_string_on_error(monkeypatch):

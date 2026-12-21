@@ -44,11 +44,31 @@ def realtime_cache_control(expiry, browser_max_age):
     return f"public, max-age={min(browser_max_age, remaining)}, s-maxage={remaining}, must-revalidate"
 
 
+# Cache-Control for stops and route info, which rarely change, so they're kept for 7 days. An empty list is more likely
+# to be a problem on the MBTA's side than the real answer, so it isn't kept at all.
+def static_cache_control(data):
+    return "public, max-age=604800" if data else "no-store"
+
+
+# Response for when the MBTA request failed and there's nothing to fall back on. An empty list would look like real
+# data, so this has to be an error: the frontend keeps what it already has and tries again.
+def mbta_error_response(name, error):
+    print(f"[{name}] API error: {error!r}")
+    return Response(
+        json.dumps({"error": "MBTA data is unavailable"}),
+        status_code=502,
+        headers={"Content-Type": "application/json", "Cache-Control": "no-store"},
+    )
+
+
 # takes a comma-delimited string of route ids
 @app.route("/trains/{route_ids_string}", cors=cors_config)
 def trains(route_ids_string):
     route_ids = route_ids_string.split(",")
-    vehicle_data, expiry = asyncio.run(mbta_api.vehicle_data_with_expiry_for_routes(route_ids))
+    try:
+        vehicle_data, expiry = asyncio.run(mbta_api.vehicle_data_with_expiry_for_routes(route_ids))
+    except Exception as e:
+        return mbta_error_response("trains", e)
     # Every client polls the same URL, so CloudFront can share one response between them while the data is fresh
     return Response(json.dumps(vehicle_data), headers={"Cache-Control": realtime_cache_control(expiry, 5)})
 
@@ -61,12 +81,7 @@ def commuter_rail():
     try:
         trains, expiry = asyncio.run(mbta_api.commuter_rail_with_expiry())
     except Exception as e:
-        print(f"[commuter_rail] API error: {e}")
-        return Response(
-            json.dumps({"error": "Commuter Rail data is unavailable"}),
-            status_code=502,
-            headers={"Content-Type": "application/json", "Cache-Control": "no-store"},
-        )
+        return mbta_error_response("commuter_rail", e)
     return Response(
         json.dumps(trains),
         headers={"Content-Type": "application/json", "Cache-Control": realtime_cache_control(expiry, 5)},
@@ -77,10 +92,13 @@ def commuter_rail():
 # returns a JSON object containing all stops in route
 @app.route("/stops/{route_id}", cors=cors_config)
 def stops(route_id):
-    stop_data = asyncio.run(mbta_api.stops_for_route(route_id))
-    # Cache for 7 days - stops rarely change
+    try:
+        stop_data = asyncio.run(mbta_api.stops_for_route(route_id))
+    except Exception as e:
+        return mbta_error_response(f"stops/{route_id}", e)
     return Response(
-        json.dumps(stop_data), headers={"Content-Type": "application/json", "Cache-Control": "public, max-age=604800"}
+        json.dumps(stop_data),
+        headers={"Content-Type": "application/json", "Cache-Control": static_cache_control(stop_data)},
     )
 
 
@@ -89,10 +107,13 @@ def stops(route_id):
 @app.route("/routes/{route_ids_string}", cors=cors_config)
 def routes(route_ids_string):
     route_ids = route_ids_string.split(",")
-    route_data = asyncio.run(mbta_api.routes_info(route_ids))
-    # Cache for 7 days - route info rarely changes
+    try:
+        route_data = asyncio.run(mbta_api.routes_info(route_ids))
+    except Exception as e:
+        return mbta_error_response("routes", e)
     return Response(
-        json.dumps(route_data), headers={"Content-Type": "application/json", "Cache-Control": "public, max-age=604800"}
+        json.dumps(route_data),
+        headers={"Content-Type": "application/json", "Cache-Control": static_cache_control(route_data)},
     )
 
 
