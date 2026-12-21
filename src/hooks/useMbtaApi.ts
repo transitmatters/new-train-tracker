@@ -5,11 +5,11 @@ The fetch and filter layer lives in ./mbtaApi so it can be unit tested without
 a react-query harness.
 */
 
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { Line, Route, Station, Train, VehicleCategory } from '../types';
 import { ONE_DAY, FIFTEEN_SECONDS } from '../constants';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, UseQueryResult } from '@tanstack/react-query';
 import {
     MBTAApiResponse,
     filterTrains,
@@ -19,6 +19,18 @@ import {
 } from './mbtaApi';
 
 export type { MBTAApi, MBTAApiReady, MBTAApiResponse } from './mbtaApi';
+
+// For what the map can't be drawn without, and that nothing else would ask for again. Backs off to
+// one try every 30s, since CloudFront doesn't cache errors and each try is another Lambda call.
+const KEEP_RETRYING = {
+    retry: true,
+    retryDelay: (attemptIndex: number) => Math.min(1000 * 2 ** attemptIndex, 30000),
+};
+
+// Whether to stop showing a request as loading, about 7 seconds in or as soon as it's offline. It's
+// still being tried: isFetched covers the trains, which give up and start over at the next poll.
+const isFailing = ({ data, failureCount, isFetched, isPaused }: UseQueryResult) =>
+    !data && (failureCount > 3 || isFetched || isPaused);
 
 export const useMbtaApi = (
     lines: Line[],
@@ -30,11 +42,9 @@ export const useMbtaApi = (
         .sort((a, b) => (a > b ? 1 : -1));
 
     const routeNamesKey = routeNames.join(',');
-    const [routesInfoByRoute, setRoutesInfoByRoute] = useState<Record<string, Route> | null>(null);
-    const [stationsByRoute, setStationsByRoute] = useState<Record<string, Station[]> | null>(null);
 
     // Get all trains for all routes
-    const { data: allTrains, isLoading: isLoadingAllTrains } = useQuery({
+    const trainsQuery = useQuery({
         queryKey: ['getTrains', routeNames],
         queryFn: () => getTrainPositions(routeNames),
         // if routeNames is empty, don't make the request
@@ -44,6 +54,7 @@ export const useMbtaApi = (
         retry: 3,
         retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     });
+    const allTrains = trainsQuery.data;
 
     const trainsByRoute = useMemo(() => {
         const nextTrainsByRoute: Record<string, Train[]> = {};
@@ -61,28 +72,29 @@ export const useMbtaApi = (
         return nextTrainsByRoute;
     }, [allTrains, routeNames, vehiclesAge]);
 
-    useQuery({
-        queryKey: ['getStations', routeNamesKey],
-        queryFn: async () => {
-            const nextStopsByRoute: Record<string, Station[]> = {};
-            await Promise.all(
-                routeNames.map(async (routeName) => {
-                    const data = await getStationsForRoute(routeName);
-                    nextStopsByRoute[routeName] = data;
-                })
-            );
-            // Only update state on successful fetch
-            setStationsByRoute(nextStopsByRoute);
-            return nextStopsByRoute;
+    // One query per route, so a failure only means asking again for that route's stops
+    const { stationsByRoute, isFailingStations } = useQueries({
+        queries: routeNames.map((routeName) => ({
+            queryKey: ['getStations', routeName],
+            queryFn: () => getStationsForRoute(routeName),
+            staleTime: ONE_DAY,
+            ...KEEP_RETRYING,
+        })),
+        combine: (results) => {
+            const loaded: Record<string, Station[]> = {};
+            results.forEach(({ data }, index) => {
+                if (data) {
+                    loaded[routeNames[index]] = data;
+                }
+            });
+            return {
+                stationsByRoute: results.every(({ data }) => data) ? loaded : null,
+                isFailingStations: results.some(isFailing),
+            };
         },
-        // if routeNames is empty, don't make the request
-        enabled: !!routeNames && routeNames.length > 0,
-        staleTime: ONE_DAY,
-        retry: 3,
-        retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     });
 
-    useQuery({
+    const routesInfoQuery = useQuery({
         queryKey: ['getRoutesInfo', routeNamesKey],
         queryFn: async () => {
             const nextRoutesInfo: Record<string, Route> = {};
@@ -92,21 +104,22 @@ export const useMbtaApi = (
                     nextRoutesInfo[route.id] = route;
                 }
             });
-            // Only update state on successful fetch
-            setRoutesInfoByRoute(nextRoutesInfo);
             return nextRoutesInfo;
         },
         enabled: !!routeNames && routeNames.length > 0,
         staleTime: ONE_DAY,
-        retry: 3,
-        retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+        ...KEEP_RETRYING,
     });
+    const routesInfo = routesInfoQuery.data ?? null;
 
-    const isReady =
-        !!stationsByRoute && !!trainsByRoute && !!routesInfoByRoute && !isLoadingAllTrains;
-
-    if (!isReady) {
-        return { routesInfo: routesInfoByRoute, stationsByRoute, trainsByRoute, isReady };
+    if (stationsByRoute && trainsByRoute && routesInfo) {
+        return { routesInfo, stationsByRoute, trainsByRoute, isReady: true };
     }
-    return { routesInfo: routesInfoByRoute, stationsByRoute, trainsByRoute, isReady };
+    return {
+        routesInfo,
+        stationsByRoute,
+        trainsByRoute,
+        isReady: false,
+        isUnavailable: isFailingStations || isFailing(trainsQuery) || isFailing(routesInfoQuery),
+    };
 };

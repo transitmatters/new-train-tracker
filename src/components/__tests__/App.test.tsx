@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { greenLine, orangeLine, redLine, blueLine, mattapanLine } from '../../lines';
 import { makeCarriage, makeStation, makeTrain } from '../../testing/factories';
 import { mockFetchJson } from '../../testing/fetchMock';
-import { renderWithProviders, screen, waitFor, within } from '../../testing/render';
+import { act, renderWithProviders, screen, waitFor, within } from '../../testing/render';
 import { App } from '../App';
 
 // Its build mixes module formats, which jest can't load. Trains start where they'd end up.
@@ -154,6 +154,24 @@ describe('App', () => {
             'page'
         );
         expect(screen.getByText(/No trains here right now/)).toBeInTheDocument();
+    });
+
+    it('says when it cannot reach the subway data, then shows the map once it can', async () => {
+        const routes = mockApi([orangeTrain]);
+        const stops = routes['/stops/Orange'];
+        delete routes['/stops/Orange'];
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+        expect(screen.getByText('Loading trains')).toBeInTheDocument();
+
+        await act(() => jest.advanceTimersByTimeAsync(8_000));
+        expect(screen.getByText(/Can't reach the MBTA's train data/)).toBeInTheDocument();
+        expect(screen.queryByText('Loading trains')).not.toBeInTheDocument();
+
+        routes['/stops/Orange'] = stops;
+        await act(() => jest.advanceTimersByTimeAsync(30_000));
+        expect(container.querySelector('.train')).toBeInTheDocument();
     });
 
     it('says when a new train was last seen if there are none now', async () => {

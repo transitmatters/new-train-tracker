@@ -1,8 +1,9 @@
-import { waitFor } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
+import { act, waitFor } from '@testing-library/react';
 import { redLine } from '../../lines';
 import { makeStation, makeTrain } from '../../testing/factories';
-import { mockFetchJson, mockFetchStatus } from '../../testing/fetchMock';
-import { renderHookWithProviders } from '../../testing/render';
+import { mockFetchJson } from '../../testing/fetchMock';
+import { makeTestQueryClient, renderHookWithProviders } from '../../testing/render';
 import { useMbtaApi } from '../useMbtaApi';
 
 const stations = [makeStation({ id: 'place-alfcl', name: 'Alewife' })];
@@ -69,15 +70,100 @@ describe('useMbtaApi', () => {
         expect(result.current.trainsByRoute!['Red-A']).toEqual([]);
     });
 
-    it('stays un-ready without throwing when the API is failing', async () => {
-        // The contract behind the rate-limiting hardening: an upstream 500 must
-        // leave the app on its loading state, not blow up the tree.
-        mockFetchStatus(500);
+    it('is ready straight away when the data is already cached', async () => {
+        mockFetchJson(happyPath());
+        const options = { queryClient: makeTestQueryClient() };
+        const first = renderHookWithProviders(() => useMbtaApi([redLine]), options);
+        await waitFor(() => expect(first.result.current.isReady).toBe(true));
 
-        const { result } = renderHookWithProviders(() => useMbtaApi([redLine]));
+        const second = renderHookWithProviders(() => useMbtaApi([redLine]), options);
 
-        await waitFor(() => expect(result.current.trainsByRoute).toBeNull());
-        expect(result.current.isReady).toBe(false);
-        expect(result.current.stationsByRoute).toBeNull();
+        expect(second.result.current.isReady).toBe(true);
+    });
+
+    describe('when a request fails', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            onlineManager.setOnline(true);
+            jest.useRealTimers();
+        });
+
+        const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+        // A path that's missing from the mock fails until it's put back
+        const renderWithout = (path: string) => {
+            const { [path]: missing, ...routes }: Record<string, unknown> = happyPath();
+            const fetchMock = mockFetchJson(routes);
+            const { result } = renderHookWithProviders(() => useMbtaApi([redLine]));
+            return {
+                result,
+                restore: () => {
+                    routes[path] = missing;
+                },
+                countRequests: (pathname: string) =>
+                    fetchMock.mock.calls.filter(([url]) => String(url).endsWith(pathname)).length,
+            };
+        };
+
+        it.each(['/trains/Red-A,Red-B', '/stops/Red-B', '/routes/Red-A,Red-B'])(
+            'is unavailable after a few tries at %s, and recovers by itself',
+            async (path) => {
+                const { result, restore } = renderWithout(path);
+
+                await advance(6_000);
+                expect(result.current).toMatchObject({ isReady: false, isUnavailable: false });
+
+                // Stays that way while it tries again, rather than flashing back to loading
+                await advance(2_000);
+                for (let second = 0; second < 60; second++) {
+                    expect(result.current).toMatchObject({ isReady: false, isUnavailable: true });
+                    await advance(1_000);
+                }
+
+                restore();
+                await advance(30_000);
+                expect(result.current.isReady).toBe(true);
+            }
+        );
+
+        it('only asks again for the stops it is missing, at most every 30s', async () => {
+            const { countRequests } = renderWithout('/stops/Red-B');
+
+            await advance(60_000);
+            const before = countRequests('/stops/Red-B');
+            await advance(60_000);
+
+            expect(countRequests('/stops/Red-B') - before).toBe(2);
+            expect(countRequests('/stops/Red-A')).toBe(1);
+        });
+
+        it('is unavailable while offline, and recovers on reconnecting', async () => {
+            const { result, restore } = renderWithout('/stops/Red-B');
+
+            act(() => onlineManager.setOnline(false));
+            await advance(1_000);
+            expect(result.current).toMatchObject({ isReady: false, isUnavailable: true });
+
+            restore();
+            act(() => onlineManager.setOnline(true));
+            await advance(0);
+            expect(result.current.isReady).toBe(true);
+        });
+
+        it('keeps the last trains if it already had some', async () => {
+            const routes: Record<string, unknown> = happyPath();
+            mockFetchJson(routes);
+            const { result } = renderHookWithProviders(() => useMbtaApi([redLine]));
+            await advance(0);
+
+            delete routes['/trains/Red-A,Red-B'];
+            await advance(60_000);
+
+            expect(result.current.isReady).toBe(true);
+            expect(result.current.trainsByRoute!['Red-A']).toHaveLength(1);
+        });
     });
 });
