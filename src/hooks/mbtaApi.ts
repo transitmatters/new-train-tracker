@@ -12,6 +12,8 @@ export interface MBTAApi {
     stationsByRoute: Record<string, Station[]> | null;
     trainsByRoute: Record<string, Train[]> | null;
     isReady: false;
+    // Something it needs keeps failing. It's still being retried.
+    isUnavailable: boolean;
 }
 
 export interface MBTAApiReady {

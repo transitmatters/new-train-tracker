@@ -12,7 +12,7 @@ interface Props {
 export const LastUpdatedStats: React.FunctionComponent<Props> = ({ stats }) => {
     return (
         <div className={'updated'}>
-            <span style={{ fontWeight: 'bold' }}>Delivery info last updated: </span>
+            <span style={{ fontWeight: 'bold' }}>Fleet info last updated: </span>
             {/* dayjs parses date-only strings as local time; new Date() would use UTC */}
             <span>{dayjs(stats.Updated).format('ddd MMM DD YYYY')}</span>
             {' ('}

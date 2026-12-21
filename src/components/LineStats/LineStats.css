@@ -41,6 +41,11 @@ td:nth-child(2) {
     font-variant: all-small-caps;
 }
 
+/* Space between fleets, which used to be a <br /> inside the Green Line's table */
+.stats-table tbody + tbody tr:first-child td {
+    padding-top: var(--space-md);
+}
+
 .stat-count {
     text-align: center;
     font-weight: bold;

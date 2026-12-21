@@ -1,225 +1,113 @@
-import { render, screen } from '@testing-library/react';
-import { LineStatsTable } from '../LineStatsTable';
-import { LineName } from '../../../types';
+import { render, screen, within } from '@testing-library/react';
+import * as staticData from '../../../static_data.json';
+import { LineStatsData, LineStatsTable } from '../LineStatsTable';
+
+const rowLabels = () =>
+    screen
+        .getAllByRole('row')
+        .map((row) => within(row).queryAllByRole('cell')[0]?.textContent)
+        .filter((label) => label !== undefined);
 
 describe('LineStatsTable', () => {
-    const mockStats = {
-        totalNewDelivered: 10,
-        totalNewUndelivered: 5,
-        totalType7Active: 15,
-        totalType7Inactive: 3,
-        totalType8Active: 12,
-        totalType8Inactive: 2,
-        totalType9Active: 8,
-        totalType9Inactive: 4,
-        totalType10Delivered: 6,
-        totalType10Undelivered: 3,
-        totalOldActive: 20,
-        totalOldInactive: 5,
-        totalActive: 30,
-        totalInactive: 8,
-    };
+    it('labels every row with age, type, and stat in the same pattern', () => {
+        const stats: LineStatsData = {
+            fleets: [
+                { type: 'Type 10', age: 'new', delivered: 6, awaitingDelivery: 3 },
+                { type: 'PCC', age: 'old', active: 12, inactive: 2 },
+            ],
+        };
+        render(<LineStatsTable stats={stats} />);
 
-    describe('Green Line', () => {
-        it('renders Green line specific stats', () => {
-            render(<LineStatsTable line="Green" stats={mockStats} />);
-
-            // Check that Green line specific content is present
-            expect(screen.getAllByText('Type 10')).toHaveLength(2);
-            expect(screen.getAllByText('Type 9')).toHaveLength(2);
-            expect(screen.getAllByText('Type 8')).toHaveLength(2);
-            expect(screen.getAllByText('Type 7')).toHaveLength(2);
-
-            // Check that specific values are displayed
-            expect(screen.getByText('6')).toBeInTheDocument(); // totalType10Delivered
-            expect(screen.getByText('8')).toBeInTheDocument(); // totalType9Active
-            expect(screen.getByText('12')).toBeInTheDocument(); // totalType8Active
-            expect(screen.getByText('15')).toBeInTheDocument(); // totalType7Active
-        });
-
-        it('renders table with correct structure for Green line', () => {
-            render(<LineStatsTable line="Green" stats={mockStats} />);
-
-            const table = screen.getByRole('table');
-            expect(table).toHaveClass('stats-table');
-
-            // Check that we have the expected number of rows
-            const rows = screen.getAllByRole('row');
-            expect(rows).toHaveLength(8); // 8 data rows for Green line
-        });
-
-        it('renders train type text with proper styling', () => {
-            render(<LineStatsTable line="Green" stats={mockStats} />);
-
-            const typeElements = screen.getAllByText(/Type \d+/);
-            typeElements.forEach((element) => {
-                expect(element).toHaveClass('train-type-text');
-            });
-        });
+        expect(rowLabels()).toEqual([
+            'New Type 10 Train Cars Delivered:',
+            'New Type 10 Train Cars Awaiting Delivery:',
+            'Old PCC Train Cars Active:',
+            'Old PCC Train Cars Inactive:',
+        ]);
+        expect(screen.getAllByText('Type 10')[0]).toHaveClass('train-type-text');
     });
 
-    describe('Other Lines (Red, Orange, Blue, Mattapan)', () => {
-        const otherLines: LineName[] = ['Red', 'Orange', 'Blue', 'Mattapan'];
+    it('drops the age and type words when a fleet has none', () => {
+        render(<LineStatsTable stats={{ fleets: [{ active: 94, inactive: 0 }] }} />);
 
-        otherLines.forEach((line) => {
-            describe(`${line} Line`, () => {
-                it('renders standard stats for non-Green lines', () => {
-                    render(<LineStatsTable line={line} stats={mockStats} />);
-
-                    // Check for standard stats
-                    expect(screen.getByText('Train Cars Active:')).toBeInTheDocument();
-                    expect(screen.getByText('Train Cars Inactive:')).toBeInTheDocument();
-                    expect(screen.getByText('New Train Cars Delivered:')).toBeInTheDocument();
-                    expect(
-                        screen.getByText('New Train Cars Awaiting Delivery:')
-                    ).toBeInTheDocument();
-                    expect(screen.getByText('Old Train Cars Active:')).toBeInTheDocument();
-                    expect(screen.getByText('Old Train Cars Inactive:')).toBeInTheDocument();
-
-                    // Check that specific values are displayed
-                    expect(screen.getByText('30')).toBeInTheDocument(); // totalActive
-                    expect(screen.getByText('8')).toBeInTheDocument(); // totalInactive
-                    expect(screen.getByText('10')).toBeInTheDocument(); // totalNewDelivered
-                    expect(screen.getByText('20')).toBeInTheDocument(); // totalOldActive
-                });
-
-                it('renders table with correct structure for non-Green lines', () => {
-                    render(<LineStatsTable line={line} stats={mockStats} />);
-
-                    const table = screen.getByRole('table');
-                    expect(table).toHaveClass('stats-table');
-
-                    // Check that we have the expected number of rows
-                    const rows = screen.getAllByRole('row');
-                    expect(rows).toHaveLength(6); // 6 data rows for non-Green lines
-                });
-            });
-        });
+        expect(rowLabels()).toEqual(['Train Cars Active:', 'Train Cars Inactive:']);
     });
 
-    describe('Conditional Rendering', () => {
-        it('does not render rows when stats are undefined', () => {
-            const partialStats = {
-                totalActive: 10,
-                totalInactive: 5,
-                // Other stats are undefined
-            };
+    it('lists delivery counts before active counts within a fleet', () => {
+        render(
+            <LineStatsTable
+                stats={{ fleets: [{ age: 'new', inactive: 1, active: 2, delivered: 3 }] }}
+            />
+        );
 
-            render(<LineStatsTable line="Red" stats={partialStats} />);
-
-            // Should only render the defined stats
-            expect(screen.getByText('Train Cars Active:')).toBeInTheDocument();
-            expect(screen.getByText('10')).toBeInTheDocument();
-            expect(screen.getByText('Train Cars Inactive:')).toBeInTheDocument();
-            expect(screen.getByText('5')).toBeInTheDocument();
-
-            // Should not render undefined stats
-            expect(screen.queryByText('New Train Cars Delivered:')).not.toBeInTheDocument();
-            expect(screen.queryByText('New Train Cars Awaiting Delivery:')).not.toBeInTheDocument();
-            expect(screen.queryByText('Old Train Cars Active:')).not.toBeInTheDocument();
-            expect(screen.queryByText('Old Train Cars Inactive:')).not.toBeInTheDocument();
-        });
-
-        it('renders only some stats when others are undefined', () => {
-            const partialStats = {
-                totalNewDelivered: 15,
-                totalOldActive: 25,
-                // Other stats are undefined
-            };
-
-            render(<LineStatsTable line="Orange" stats={partialStats} />);
-
-            // Should render the defined stats
-            expect(screen.getByText('New Train Cars Delivered:')).toBeInTheDocument();
-            expect(screen.getByText('15')).toBeInTheDocument();
-            expect(screen.getByText('Old Train Cars Active:')).toBeInTheDocument();
-            expect(screen.getByText('25')).toBeInTheDocument();
-
-            // Should not render undefined stats
-            expect(screen.queryByText('Train Cars Active:')).not.toBeInTheDocument();
-            expect(screen.queryByText('Train Cars Inactive:')).not.toBeInTheDocument();
-            expect(screen.queryByText('New Train Cars Awaiting Delivery:')).not.toBeInTheDocument();
-            expect(screen.queryByText('Old Train Cars Inactive:')).not.toBeInTheDocument();
-        });
-
-        it('renders empty table when all stats are undefined', () => {
-            const emptyStats = {};
-
-            render(<LineStatsTable line="Blue" stats={emptyStats} />);
-
-            const table = screen.getByRole('table');
-            expect(table).toHaveClass('stats-table');
-
-            // Should have no data rows - check that tbody is empty
-            const tbody = screen.getByRole('rowgroup');
-            expect(tbody).toBeInTheDocument();
-            expect(tbody.children).toHaveLength(0);
-        });
+        expect(rowLabels()).toEqual([
+            'New Train Cars Delivered:',
+            'New Train Cars Active:',
+            'New Train Cars Inactive:',
+        ]);
     });
 
-    describe('Stat Count Display', () => {
-        it('displays stat counts with correct CSS class', () => {
-            render(<LineStatsTable line="Red" stats={mockStats} />);
+    it('renders each fleet as its own row group', () => {
+        render(
+            <LineStatsTable
+                stats={{
+                    fleets: [
+                        { age: 'new', active: 1 },
+                        { age: 'old', active: 2 },
+                    ],
+                }}
+            />
+        );
 
-            const statCounts = screen.getAllByText(/^\d+$/);
-            statCounts.forEach((count) => {
-                expect(count).toHaveClass('stat-count');
+        expect(screen.getAllByRole('rowgroup')).toHaveLength(2);
+    });
+
+    it('shows zero counts', () => {
+        render(<LineStatsTable stats={{ fleets: [{ delivered: 0, awaitingDelivery: 0 }] }} />);
+
+        const zeros = screen.getAllByText('0');
+        expect(zeros).toHaveLength(2);
+        zeros.forEach((count) => expect(count).toHaveClass('stat-count'));
+    });
+
+    it('shows the program link only when there is one', () => {
+        const { rerender } = render(<LineStatsTable stats={{ fleets: [] }} />);
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+        rerender(<LineStatsTable stats={{ fleets: [], programLink: 'https://mbta.com' }} />);
+        expect(screen.getByRole('link', { name: 'here' })).toHaveAttribute(
+            'href',
+            'https://mbta.com'
+        );
+    });
+
+    describe('static_data.json', () => {
+        const lines = ['Orange', 'Red', 'Green', 'Blue', 'Mattapan'] as const;
+
+        it.each(lines)('%s Line fleets all fit the shared shape', (line) => {
+            const { fleets } = staticData[line] as LineStatsData;
+            expect(fleets.length).toBeGreaterThan(0);
+            fleets.forEach((fleet) => {
+                expect(['new', 'old', undefined]).toContain(fleet.age);
+                Object.keys(fleet).forEach((key) =>
+                    expect([
+                        'type',
+                        'age',
+                        'delivered',
+                        'awaitingDelivery',
+                        'active',
+                        'inactive',
+                    ]).toContain(key)
+                );
             });
         });
 
-        it('displays zero values correctly', () => {
-            const zeroStats = {
-                totalActive: 0,
-                totalInactive: 0,
-                totalNewDelivered: 0,
-                totalNewUndelivered: 0,
-                totalOldActive: 0,
-                totalOldInactive: 0,
-            };
-
-            render(<LineStatsTable line="Mattapan" stats={zeroStats} />);
-
-            const zeroElements = screen.getAllByText('0');
-            expect(zeroElements.length).toBeGreaterThan(0);
-            expect(zeroElements).toHaveLength(6);
-        });
-    });
-
-    describe('Green Line Specific Behavior', () => {
-        it('does not render standard stats for Green line', () => {
-            render(<LineStatsTable line="Green" stats={mockStats} />);
-
-            // Green line should not render standard stats (without Type prefix)
-            expect(screen.queryByText('Train Cars Active:')).not.toBeInTheDocument();
-            expect(screen.queryByText('Train Cars Inactive:')).not.toBeInTheDocument();
-
-            // Green line should render Type-specific versions instead of generic ones
-            expect(screen.getAllByText('Type 10')).toHaveLength(2);
-            expect(screen.getAllByText('Type 9')).toHaveLength(2);
-            expect(screen.getAllByText('Type 8')).toHaveLength(2);
-            expect(screen.getAllByText('Type 7')).toHaveLength(2);
-        });
-
-        it('renders Green line stats even when some values are undefined', () => {
-            const partialGreenStats = {
-                totalType10Delivered: 5,
-                totalType9Active: 3,
-                totalType8Active: 10,
-                totalType7Active: 8,
-                // Other Green line stats are undefined
-            };
-
-            render(<LineStatsTable line="Green" stats={partialGreenStats} />);
-
-            // Should render the defined Green line stats
-            expect(screen.getAllByText('Type 10')).toHaveLength(2);
-            expect(screen.getByText('5')).toBeInTheDocument();
-            expect(screen.getAllByText('Type 9')).toHaveLength(2);
-            expect(screen.getByText('3')).toBeInTheDocument();
-            expect(screen.getAllByText('Type 8')).toHaveLength(2);
-            expect(screen.getByText('10')).toBeInTheDocument();
-            expect(screen.getAllByText('Type 7')).toHaveLength(2);
-            expect(screen.getByText('8')).toBeInTheDocument();
+        it.each(lines)('%s Line lists new fleets before old ones', (line) => {
+            const ages = (staticData[line] as LineStatsData).fleets.map((fleet) => fleet.age);
+            const firstOld = ages.indexOf('old');
+            if (firstOld !== -1) {
+                expect(ages.slice(firstOld)).not.toContain('new');
+            }
         });
     });
 });

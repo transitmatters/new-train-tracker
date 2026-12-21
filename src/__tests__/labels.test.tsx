@@ -1,4 +1,5 @@
 import { renderTextTrainlabel } from '../labels';
+import { blueLine, greenLine, mattapanLine, orangeLine, redLine } from '../lines';
 import { makeRoute, makeStation, makeTrain } from '../testing/factories';
 
 const stations = [
@@ -22,7 +23,7 @@ describe('renderTextTrainlabel', () => {
         });
 
         expect(renderTextTrainlabel(train, route)).toBe(
-            'Green-B train At Park Street bound for Boston College with lead car 3900'
+            'Green Line B branch train At Park Street bound for Boston College with lead car 3900'
         );
     });
 
@@ -45,6 +46,33 @@ describe('renderTextTrainlabel', () => {
         const train = makeTrain({ stationId: 'place-nowhere' });
 
         expect(renderTextTrainlabel(train, route)).toBeNull();
+    });
+
+    it.each([
+        ['Green-E', 'Green Line E branch'],
+        ['Red-A', 'Red Line Ashmont branch'],
+        ['Red-B', 'Red Line Braintree branch'],
+        ['Orange', 'Orange Line'],
+    ])('reads route %s as "%s"', (id, expected) => {
+        expect(renderTextTrainlabel(makeTrain(), { ...route, id })).toMatch(
+            new RegExp(`^${expected} train `)
+        );
+    });
+
+    it.each(
+        [greenLine, orangeLine, redLine, blueLine, mattapanLine].flatMap((line) =>
+            Object.keys(line.routes).map((id) => [id, line.name])
+        )
+    )('has a readable name for route %s', (id, lineName) => {
+        expect(renderTextTrainlabel(makeTrain(), { ...route, id })).toMatch(
+            new RegExp(`^${lineName} Line `)
+        );
+    });
+
+    it('reads the title of a route that has one', () => {
+        const titled = { ...route, id: 'CR-Greenbush', title: 'Greenbush Line' };
+
+        expect(renderTextTrainlabel(makeTrain(), titled)).toMatch(/^Greenbush Line train /);
     });
 });
 
