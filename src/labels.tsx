@@ -1,5 +1,21 @@
 import { Route, Train, CurrentStatus } from './types';
 
+// Subway routes as riders know them. These aren't route titles, which also change how the visible
+// train list is grouped. Commuter Rail routes have titles already.
+const SUBWAY_ROUTE_NAMES: Record<string, string> = {
+    'Green-B': 'Green Line B branch',
+    'Green-C': 'Green Line C branch',
+    'Green-D': 'Green Line D branch',
+    'Green-E': 'Green Line E branch',
+    Orange: 'Orange Line',
+    'Red-A': 'Red Line Ashmont branch',
+    'Red-B': 'Red Line Braintree branch',
+    Blue: 'Blue Line',
+    Mattapan: 'Mattapan Line',
+};
+
+const getRouteName = ({ id = '', title }: Route) => title ?? SUBWAY_ROUTE_NAMES[id] ?? id;
+
 const abbreviateStationName = (station: string) =>
     station
         .replace('Boston University', 'BU')
@@ -38,5 +54,5 @@ export const renderTextTrainlabel = (train: Train, route: Route) => {
         return null;
     }
     const destinationName = train.destination || directionDestinations?.[train.direction];
-    return `${route.title ?? route.id} train ${statusLabel} ${stationName} bound for ${destinationName} with lead car ${train.label}`;
+    return `${getRouteName(route)} train ${statusLabel} ${stationName} bound for ${destinationName} with lead car ${train.label}`;
 };
