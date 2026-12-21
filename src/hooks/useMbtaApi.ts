@@ -20,6 +20,11 @@ import {
 
 export type { MBTAApi, MBTAApiReady, MBTAApiResponse } from './mbtaApi';
 
+// Stations and route info are only fetched once, so without this a page opened during an outage that
+// outlasts the retries would never finish loading. Costs nothing once they've loaded.
+const refetchUntilLoaded = (query: { state: { status: string } }) =>
+    query.state.status === 'error' && FIFTEEN_SECONDS;
+
 export const useMbtaApi = (
     lines: Line[],
     vehiclesAge: VehicleCategory = 'new_vehicles'
@@ -40,9 +45,9 @@ export const useMbtaApi = (
         // if routeNames is empty, don't make the request
         enabled: !!routeNames,
         staleTime: FIFTEEN_SECONDS,
+        // Doubles as the retry. Failed responses aren't cached, so retrying any sooner would multiply
+        // Lambda calls and MBTA requests during an outage.
         refetchInterval: FIFTEEN_SECONDS,
-        retry: 3,
-        retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     });
 
     const trainsByRoute = useMemo(() => {
@@ -78,6 +83,7 @@ export const useMbtaApi = (
         // if routeNames is empty, don't make the request
         enabled: !!routeNames && routeNames.length > 0,
         staleTime: ONE_DAY,
+        refetchInterval: refetchUntilLoaded,
         retry: 3,
         retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     });
@@ -98,6 +104,7 @@ export const useMbtaApi = (
         },
         enabled: !!routeNames && routeNames.length > 0,
         staleTime: ONE_DAY,
+        refetchInterval: refetchUntilLoaded,
         retry: 3,
         retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     });

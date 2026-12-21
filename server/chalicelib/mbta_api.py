@@ -176,22 +176,19 @@ async def vehicle_data_for_routes(route_ids: list[str]):
 
 
 # same as vehicle_data_for_routes, but returns (vehicles, expiry) where expiry is when the
-# underlying MBTA data leaves the in-memory cache, or None when the MBTA request failed
+# underlying MBTA data leaves the in-memory cache. Raises if the MBTA request fails, so that an outage isn't
+# mistaken for no trains running.
 async def vehicle_data_with_expiry_for_routes(route_ids: list[str]):
     route_ids = normalize_custom_route_ids(route_ids)
 
-    try:
-        vehicles, expiry = await getV3_with_expiry(
-            "vehicles",
-            {
-                "filter[route]": ",".join(sorted(route_ids)),
-                "include": "stop,trip.route_pattern.name",
-            },
-            cache_ttl=10,
-        )
-    except Exception as e:
-        print(f"[vehicle_data_for_routes] API error, returning empty list: {e}")
-        return [], None
+    vehicles, expiry = await getV3_with_expiry(
+        "vehicles",
+        {
+            "filter[route]": ",".join(sorted(route_ids)),
+            "include": "stop,trip.route_pattern.name",
+        },
+        cache_ttl=10,
+    )
 
     # intialize empty list of vehicles to display
     vehicles_to_display = []
@@ -321,6 +318,7 @@ async def commuter_rail_with_expiry():
 
 # returns list of dicts for every stop in a given route, based on route_id
 # ensures stops are in expected order via maybe_reverse()
+# if the MBTA request fails, returns the last good copy, or raises if there isn't one
 async def stops_for_route(route_id):
     cache_key = f"stops:{route_id}"
     try:
@@ -354,11 +352,11 @@ async def stops_for_route(route_id):
         if cache_key in _stale_cache:
             print(f"[stops_for_route] API error for {route_id}, returning stale data: {e}")
             return _stale_cache[cache_key]
-        print(f"[stops_for_route] API error for {route_id}, no stale data: {e}")
-        return []
+        raise
 
 
 # returns list of dicts containing directional information about routes based on the given route_id
+# if the MBTA request fails, returns the last good copy, or raises if there isn't one
 async def routes_info(route_ids):
     cache_key = f"routes:{','.join(route_ids)}"
     try:
@@ -388,5 +386,4 @@ async def routes_info(route_ids):
         if cache_key in _stale_cache:
             print(f"[routes_info] API error, returning stale data: {e}")
             return _stale_cache[cache_key]
-        print(f"[routes_info] API error, no stale data: {e}")
-        return []
+        raise

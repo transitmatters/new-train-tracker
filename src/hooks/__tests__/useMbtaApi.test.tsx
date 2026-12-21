@@ -1,4 +1,4 @@
-import { waitFor } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 import { redLine } from '../../lines';
 import { makeStation, makeTrain } from '../../testing/factories';
 import { mockFetchJson, mockFetchStatus } from '../../testing/fetchMock';
@@ -79,5 +79,43 @@ describe('useMbtaApi', () => {
         await waitFor(() => expect(result.current.trainsByRoute).toBeNull());
         expect(result.current.isReady).toBe(false);
         expect(result.current.stationsByRoute).toBeNull();
+    });
+
+    describe('during an MBTA outage', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it('recovers on its own once the API does', async () => {
+            mockFetchStatus(502);
+            const { result } = renderHookWithProviders(() => useMbtaApi([redLine]));
+
+            // Long enough to use up every retry
+            await act(() => jest.advanceTimersByTimeAsync(60_000));
+            expect(result.current.isReady).toBe(false);
+
+            mockFetchJson(happyPath());
+            await act(() => jest.advanceTimersByTimeAsync(30_000));
+            expect(result.current.isReady).toBe(true);
+        });
+
+        it('keeps the last trains, without requesting them more often than usual', async () => {
+            mockFetchJson(happyPath());
+            const { result } = renderHookWithProviders(() => useMbtaApi([redLine]));
+            await act(() => jest.advanceTimersByTimeAsync(1_000));
+            expect(result.current.isReady).toBe(true);
+
+            const fetchMock = mockFetchStatus(502);
+            fetchMock.mockClear();
+            await act(() => jest.advanceTimersByTimeAsync(60_000));
+
+            expect(result.current.trainsByRoute!['Red-A']).toHaveLength(1);
+            // Failed responses aren't cached, so each of these is a Lambda call and an MBTA request
+            expect(fetchMock).toHaveBeenCalledTimes(4);
+        });
     });
 });
