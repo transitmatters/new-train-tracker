@@ -112,15 +112,15 @@ aws cloudformation deploy --stack-name $STACK_NAME \
 popd > /dev/null
 
 # Vite puts a content hash in every filename under assets/, so browsers can keep those forever
-aws s3 sync dist/assets/ s3://$FRONTEND_HOSTNAME/assets/ \
+aws s3 sync dist/assets/ "s3://$FRONTEND_HOSTNAME/assets/" \
   --cache-control "public, max-age=31536000, immutable"
 # Files copied from public/ (manifest.json, images/) keep the same name when they change, so cache them briefly.
 # The invalidation below clears CloudFront but can't reach browser caches.
-aws s3 sync dist/ s3://$FRONTEND_HOSTNAME \
+aws s3 sync dist/ "s3://$FRONTEND_HOSTNAME" \
   --exclude "assets/*" --exclude "index.html" \
   --cache-control "public, max-age=3600"
 # Upload index.html last, so it never points at assets that aren't there yet
-aws s3 cp dist/index.html s3://$FRONTEND_HOSTNAME/index.html \
+aws s3 cp dist/index.html "s3://$FRONTEND_HOSTNAME/index.html" \
   --cache-control "no-cache, must-revalidate"
 
 # Grab the cloudfront ID and invalidate its cache
