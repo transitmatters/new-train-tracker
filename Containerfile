@@ -1,4 +1,4 @@
-# Single stage: Ubuntu 24.04 with Python 3.13 and Node.js 22
+# Single stage: Ubuntu 24.04 with Python 3.13 and Node.js 26
 FROM ubuntu:24.04
 
 WORKDIR /app
@@ -12,9 +12,9 @@ RUN apt-get update && apt-get install -y software-properties-common \
     python3-pip \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Node.js 22
+# Install Node.js 26
 RUN apt-get update && apt-get install -y curl \
-    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && curl -fsSL https://deb.nodesource.com/setup_26.x | bash - \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
 
