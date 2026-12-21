@@ -112,10 +112,15 @@ export const useLineView = ({
             };
         }
         const api = subwayApi.isReady ? subwayApi : EMPTY_API;
+        const status = subwayApi.isReady
+            ? 'ready'
+            : subwayApi.isUnavailable
+              ? 'unavailable'
+              : 'loading';
         return {
             line,
             api,
-            status: subwayApi.isReady ? 'ready' : 'loading',
+            status,
             category,
             count: countTrains(line, api),
             onSelectTrain,

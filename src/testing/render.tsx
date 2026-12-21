@@ -9,8 +9,8 @@ import { MemoryRouter } from 'react-router-dom';
 /*
 A fresh client per test, with retries off.
 
-retry:false matters: useMbtaApi sets retry:3 with exponential backoff, so a
-single error-path test would otherwise sit for ~7 seconds.
+Options set by a hook win over these: useMbtaApi retries with exponential
+backoff regardless, so its error-path tests need fake timers.
 */
 export const makeTestQueryClient = () =>
     new QueryClient({

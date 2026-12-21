@@ -1,143 +1,72 @@
-import { LineName } from '../../types';
-
-interface LineStatsTableProps {
-    line: LineName;
-    stats: {
-        totalNewDelivered?: number;
-        totalNewUndelivered?: number;
-        totalType7Active?: number;
-        totalType7Inactive?: number;
-        totalType8Active?: number;
-        totalType8Inactive?: number;
-        totalType9Active?: number;
-        totalType9Inactive?: number;
-        totalType10Delivered?: number;
-        totalType10Undelivered?: number;
-        totalOldActive?: number;
-        totalOldInactive?: number;
-        totalActive?: number;
-        totalInactive?: number;
-        programLink?: string;
-    };
+export interface FleetStats {
+    // Shown in small caps, e.g. "Type 10" or "CRRC". Omit when the fleet has no single name.
+    type?: string;
+    // Omit when a line has only one fleet and nothing to compare it to (e.g. Blue)
+    age?: 'new' | 'old';
+    // Use delivered/awaitingDelivery while a fleet is still arriving, then active/inactive
+    delivered?: number;
+    awaitingDelivery?: number;
+    active?: number;
+    inactive?: number;
 }
 
-export const LineStatsTable: React.FC<LineStatsTableProps> = ({ line, stats }) => {
-    // Special case for Green line for Type 10 trains
-    if (line === 'Green') {
-        return (
-            <table className="stats-table">
-                <tbody>
-                    <tr>
-                        <td>
-                            New <span className="train-type-text">Type 10</span> Train Cars
-                            Delivered:
-                        </td>
-                        <td className="stat-count">{stats.totalType10Delivered}</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            New <span className="train-type-text">Type 10</span> Train Cars Awaiting
-                            Delivery:
-                        </td>
-                        <td className="stat-count">{stats.totalType10Undelivered}</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            New <span className="train-type-text">Type 9</span> Train Cars Active:
-                        </td>
-                        <td className="stat-count">{stats.totalType9Active}</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            New <span className="train-type-text">Type 9</span> Train Cars Inactive:
-                        </td>
-                        <td className="stat-count">{stats.totalType9Inactive}</td>
-                    </tr>
-                    <br />
-                    <tr>
-                        <td>
-                            Old <span className="train-type-text">Type 8</span> Train Cars Active:
-                        </td>
-                        <td className="stat-count">{stats.totalType8Active}</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            Old <span className="train-type-text">Type 8</span> Train Cars Inactive:
-                        </td>
-                        <td className="stat-count">{stats.totalType8Inactive}</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            Old <span className="train-type-text">Type 7</span> Train Cars Active:
-                        </td>
-                        <td className="stat-count">{stats.totalType7Active}</td>
-                    </tr>
-                    <tr>
-                        <td>
-                            Old <span className="train-type-text">Type 7</span> Train Cars Inactive:
-                        </td>
-                        <td className="stat-count">{stats.totalType7Inactive}</td>
-                    </tr>
-                    {stats.programLink !== undefined && (
-                        <tr>
-                            <td className="program-link">
-                                Read more about the program <a href={stats.programLink}>here</a>
-                            </td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
-        );
-    }
+export interface LineStatsData {
+    // Listed newest first
+    fleets: FleetStats[];
+    programLink?: string;
+}
 
-    // For all other lines
-    return (
-        <table className="stats-table">
-            <tbody>
-                {stats.totalActive !== undefined && (
-                    <tr>
-                        <td>Train Cars Active:</td>
-                        <td className="stat-count">{stats.totalActive}</td>
-                    </tr>
-                )}
-                {stats.totalInactive !== undefined && (
-                    <tr>
-                        <td>Train Cars Inactive:</td>
-                        <td className="stat-count">{stats.totalInactive}</td>
-                    </tr>
-                )}
-                {stats.totalNewDelivered !== undefined && (
-                    <tr>
-                        <td>New Train Cars Delivered:</td>
-                        <td className="stat-count">{stats.totalNewDelivered}</td>
-                    </tr>
-                )}
-                {stats.totalNewUndelivered !== undefined && (
-                    <tr>
-                        <td>New Train Cars Awaiting Delivery:</td>
-                        <td className="stat-count">{stats.totalNewUndelivered}</td>
-                    </tr>
-                )}
-                {stats.totalOldActive !== undefined && (
-                    <tr>
-                        <td>Old Train Cars Active:</td>
-                        <td className="stat-count">{stats.totalOldActive}</td>
-                    </tr>
-                )}
-                {stats.totalOldInactive !== undefined && (
-                    <tr>
-                        <td>Old Train Cars Inactive:</td>
-                        <td className="stat-count">{stats.totalOldInactive}</td>
-                    </tr>
-                )}
-                {stats.programLink !== undefined && (
-                    <tr>
-                        <td className="program-link">
-                            Read more about the program <a href={stats.programLink}>here</a>
-                        </td>
-                    </tr>
-                )}
-            </tbody>
-        </table>
-    );
-};
+interface LineStatsTableProps {
+    stats: LineStatsData;
+}
+
+const STAT_LABELS: [keyof FleetStats, string][] = [
+    ['delivered', 'Delivered'],
+    ['awaitingDelivery', 'Awaiting Delivery'],
+    ['active', 'Active'],
+    ['inactive', 'Inactive'],
+];
+
+const AGE_LABELS = { new: 'New', old: 'Old' };
+
+const FleetRows: React.FC<{ fleet: FleetStats }> = ({ fleet }) => (
+    <tbody>
+        {STAT_LABELS.map(([key, label]) => {
+            const count = fleet[key];
+            if (count === undefined) {
+                return null;
+            }
+            return (
+                <tr key={key}>
+                    <td>
+                        {fleet.age && `${AGE_LABELS[fleet.age]} `}
+                        {fleet.type && (
+                            <>
+                                <span className="train-type-text">{fleet.type}</span>{' '}
+                            </>
+                        )}
+                        Train Cars {label}:
+                    </td>
+                    <td className="stat-count">{count}</td>
+                </tr>
+            );
+        })}
+    </tbody>
+);
+
+export const LineStatsTable: React.FC<LineStatsTableProps> = ({ stats }) => (
+    <table className="stats-table">
+        {stats.fleets.map((fleet, index) => (
+            <FleetRows key={index} fleet={fleet} />
+        ))}
+        {stats.programLink !== undefined && (
+            <tfoot>
+                <tr>
+                    <td className="program-link" colSpan={2}>
+                        Read more about the program <a href={stats.programLink}>here</a>
+                    </td>
+                </tr>
+            </tfoot>
+        )}
+    </table>
+);

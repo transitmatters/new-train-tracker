@@ -69,6 +69,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Release tags like "3.0" aren't valid semver, so metadata-action would
+      # silently skip the version tag. Pad short numeric versions out to
+      # MAJOR.MINOR.PATCH, pass valid semver through, and fail on anything else.
+      - name: Normalize release version
+        if: github.event_name == 'release'
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tag="${RELEASE_TAG#v}"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+          if [[ "$tag" =~ $semver ]]; then
+            version="$tag"
+          elif [[ "$tag" =~ ^([0-9]+)(\.([0-9]+))?$ ]]; then
+            version="$((10#${BASH_REMATCH[1]})).$((10#${BASH_REMATCH[3]:-0})).0"
+            echo "::warning::Release tag '$RELEASE_TAG' is not valid semver; publishing image as $version"
+          else
+            echo "::error::Release tag '$RELEASE_TAG' is not valid semver and can't be converted to it"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Extract image metadata
         if: github.event_name != 'pull_request'
         id: meta
@@ -77,7 +99,7 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
-            type=semver,pattern={{version}}
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.version }}
             type=sha,format=long
 
       - name: Push container image to GHCR

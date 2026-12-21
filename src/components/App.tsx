@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect } from 'react';
-import Favicon from 'react-favicon';
 
 import { commuterRailLine } from '../commuterRail';
 import { greenLine, orangeLine, redLine, blueLine, mattapanLine } from '../lines';
@@ -10,7 +9,6 @@ import { ActionBanner } from './ActionBanner';
 import { BetaRumNotice } from './BetaRumNotice';
 import { setCssVariable } from './util';
 
-import favicon from '../images/favicon.png';
 import { Tracker } from './app/Tracker';
 import { LineName, Line as TLine } from '../types';
 
@@ -73,7 +71,6 @@ export const App: React.FC = () => {
 
     return (
         <>
-            <Favicon url={favicon} />
             <ActionBanner />
             <Tracker
                 lines={allLines}
