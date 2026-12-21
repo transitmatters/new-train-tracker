@@ -13,7 +13,7 @@ Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md) first, then follow [Local 
 
 ### 1. Install the prerequisites
 - Python 3.13
-- Node 22.x with npm 10.x
+- Node 26.x with npm 11.x
 - [`uv`](https://docs.astral.sh/uv/), which manages the Python dependencies
 
 The easiest way to get the right Python and Node versions is [mise](https://mise.jdx.dev): run `mise trust && mise install` in the repo root. The versions are pinned in `.nvmrc` and `.python-version`, so nvm, pyenv, and other version managers work too.
