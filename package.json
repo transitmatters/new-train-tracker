@@ -41,7 +41,6 @@
         "lucide-react": "^1.94.0",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
-        "react-favicon": "2.0.7",
         "react-loading-indicators": "^1.0.1",
         "react-router-dom": "^7.5.3",
         "react-spring": "^8.0.27"
