@@ -1,3 +1,7 @@
+// Run tests in the MBTA's time zone. CI is on UTC, which hides bugs where a date
+// is parsed as UTC but displayed in local time.
+process.env.TZ = 'America/New_York';
+
 module.exports = {
     preset: 'ts-jest',
     testEnvironment: 'jsdom',
