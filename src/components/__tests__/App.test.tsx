@@ -165,6 +165,37 @@ describe('App', () => {
         ).toBeInTheDocument();
     });
 
+    it('opens a line whose name is in the wrong case', async () => {
+        mockApi([orangeTrain]);
+        renderWithProviders(<App />, { route: '/?line=red&category=vehicles' });
+
+        expect(await screen.findByRole('button', { name: /^Red Line/ })).toHaveAttribute(
+            'aria-current',
+            'page'
+        );
+        expect(await screen.findByText(/No trains here right now/)).toBeInTheDocument();
+    });
+
+    it('opens a line with trains when the one in the link does not exist', async () => {
+        mockApi([orangeTrain]);
+        renderWithProviders(<App />, { route: '/?line=foo&category=vehicles' });
+
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: /^Orange Line/ })).toHaveAttribute(
+                'aria-current',
+                'page'
+            )
+        );
+    });
+
+    it('looks for new trains when the category in the link does not exist', async () => {
+        mockApi([]);
+        renderWithProviders(<App />, { route: '/?line=Green&category=foo' });
+
+        expect(await screen.findByText('No new trains here right now.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'New' })).toHaveAttribute('aria-pressed', 'true');
+    });
+
     it('opens the Commuter Rail wherever the holiday train is, with only its own filters', async () => {
         mockApi([]);
         const { container } = renderWithProviders(<App />, {

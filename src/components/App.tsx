@@ -15,7 +15,7 @@ import { Tracker } from './app/Tracker';
 import { LineName, Line as TLine } from '../types';
 
 import { useSearchParams } from 'react-router-dom';
-import { useLineSearchParam, useCategorySearchParam } from '../hooks/searchParams';
+import { parseLineName, useLineSearchParam, useCategorySearchParam } from '../hooks/searchParams';
 
 const subwayLines: Record<Exclude<LineName, 'CR'>, TLine> = {
     Green: greenLine,
@@ -48,8 +48,8 @@ export const App: React.FC = () => {
     }, [selectedLine]);
 
     useEffect(() => {
-        // Do not override the line if a query string param exists
-        if (searchParams.get('line') !== null) {
+        // Do not override the line if the query string has a real one
+        if (parseLineName(searchParams.get('line'))) {
             return;
         }
 

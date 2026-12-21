@@ -18,6 +18,27 @@ describe('useLineSearchParam', () => {
         expect(result.current[0]).toBe('Red');
     });
 
+    it.each([
+        ['red', 'Red'],
+        ['MATTAPAN', 'Mattapan'],
+        ['cr', 'CR'],
+    ])('reads ?line=%s as %s, whatever its case', (param, expected) => {
+        const { result } = renderHookWithProviders(() => useLineSearchParam(), {
+            route: `/?line=${param}`,
+        });
+
+        expect(result.current[0]).toBe(expected);
+    });
+
+    // constructor is on every object, so it would pass a check that just looks the line up
+    it.each(['foo', '', 'constructor'])('falls back to the Green line for ?line=%s', (param) => {
+        const { result } = renderHookWithProviders(() => useLineSearchParam(), {
+            route: `/?line=${param}`,
+        });
+
+        expect(result.current[0]).toBe('Green');
+    });
+
     it('writes the selected line back to the query string', () => {
         const { result } = renderHookWithProviders(() => useLineSearchParam());
 
@@ -44,6 +65,14 @@ describe('useLineSearchParam', () => {
 describe('useCategorySearchParam', () => {
     it('defaults to new vehicles', () => {
         const { result } = renderHookWithProviders(() => useCategorySearchParam());
+
+        expect(result.current[0]).toBe('new_vehicles');
+    });
+
+    it.each(['foo', ''])('falls back to new vehicles for ?category=%s', (param) => {
+        const { result } = renderHookWithProviders(() => useCategorySearchParam(), {
+            route: `/?category=${param}`,
+        });
 
         expect(result.current[0]).toBe('new_vehicles');
     });
