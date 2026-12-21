@@ -14,16 +14,17 @@ const getSpringConfig = () => {
     return undefined;
 };
 
-const drawEquilateralTriangle = (radius: number) =>
-    [0, 1, 2]
-        .map((idx) => {
-            const theta = idx * (2 / 3) * Math.PI;
-            const x = radius * Math.cos(theta);
-            const y = radius * Math.sin(theta);
-            return `${x}, ${y}`;
-        })
-        .reduce((a, b) => `${a} ${b}`)
-        .trim();
+// A notched arrowhead pointing along +x (the marker is rotated to the direction of travel).
+// The notch and long tip make the heading readable at a glance, even on diagonal branches
+// where a plain equilateral triangle looks like it could point several ways (#215).
+const ARROWHEAD_POINTS = [
+    [2.4, 0],
+    [-1.6, 1.9],
+    [-0.7, 0],
+    [-1.6, -1.9],
+]
+    .map(([x, y]) => `${x},${y}`)
+    .join(' ');
 
 export const TrainDisplay = ({
     train,
@@ -162,7 +163,7 @@ export const TrainDisplay = ({
                         />
                     </g>
                 )}
-                <polygon points={drawEquilateralTriangle(2)} fill={'white'} />
+                <polygon points={ARROWHEAD_POINTS} fill={'white'} />
                 {isFourCar ? (
                     <g transform={`rotate(${90 - correctedTheta})`}>
                         <circle
