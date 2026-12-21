@@ -24,8 +24,8 @@ class FakeS3:
             raise self.download_error
         return json.dumps(self.existing)
 
-    def upload(self, key, body, compress=True):
-        self.uploads.append({"key": key, "body": body, "compress": compress})
+    def upload(self, key, body, compress=True, **put_args):
+        self.uploads.append({"key": key, "body": body, "compress": compress, **put_args})
 
     @property
     def last_payload(self):
@@ -96,6 +96,18 @@ def test_update_recent_sightings_writes_uncompressed(monkeypatch):
 
     assert fake.uploads[-1]["key"] == "last_seen.json"
     assert fake.uploads[-1]["compress"] is False
+
+
+def test_update_recent_sightings_sets_cache_headers(monkeypatch):
+    # With no Cache-Control, CloudFront keeps the file for its default 24 hours
+    # and the "last seen" notice goes stale (#386).
+    fake = FakeS3(download_error=Exception("no such key"))
+    install(monkeypatch, fake, [vehicle("1900", "Red-B", True)])
+
+    last_seen.update_recent_sightings()
+
+    assert fake.uploads[-1]["CacheControl"] == "public, max-age=60"
+    assert fake.uploads[-1]["ContentType"] == "application/json"
 
 
 def test_update_recent_sightings_survives_an_api_failure(monkeypatch):

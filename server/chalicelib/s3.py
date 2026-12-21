@@ -17,7 +17,8 @@ def download(key, encoding="utf8", compressed=True):
     return decompressed
 
 
-def upload(key, bytes, compress=True):
+# Extra keyword arguments (CacheControl, ContentType, ...) are passed through to put_object
+def upload(key, bytes, compress=True, **put_args):
     if compress:
         bytes = zlib.compress(bytes)
-    s3.put_object(Bucket=BUCKET, Key=key, Body=bytes)
+    s3.put_object(Bucket=BUCKET, Key=key, Body=bytes, **put_args)

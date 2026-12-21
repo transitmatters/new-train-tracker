@@ -10,6 +10,9 @@ from chalicelib.util import filter_new
 
 
 JSON_PATH = "last_seen.json"
+# Without this, the frontend CloudFront distribution falls back to its default 24-hour TTL. Keep it under the job's
+# 10-minute interval. Cost: each edge refetches one small object at most once a minute, well under $0.01/day in S3 GETs.
+CACHE_CONTROL = "public, max-age=60"
 ROUTES = DEFAULT_ROUTE_IDS
 EASTERN_TIME = ZoneInfo("US/Eastern")
 
@@ -34,7 +37,13 @@ def update_recent_sightings():
                     "car": vehicle["label"],
                     "time": now.isoformat(),
                 }
-            s3.upload(JSON_PATH, json.dumps(last_seen_times), compress=False)
+            s3.upload(
+                JSON_PATH,
+                json.dumps(last_seen_times),
+                compress=False,
+                CacheControl=CACHE_CONTROL,
+                ContentType="application/json",
+            )
     except Exception as e:
         print("Couldn't write last seen times to s3: ", e)
 
