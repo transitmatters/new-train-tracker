@@ -33,6 +33,14 @@ describe('LineStatsTable', () => {
         expect(rowLabels()).toEqual(['Train Cars Active:', 'Train Cars Inactive:']);
     });
 
+    it('names what is counted when it is not train cars', () => {
+        render(
+            <LineStatsTable stats={{ fleets: [{ age: 'old', unit: 'Locomotives', active: 97 }] }} />
+        );
+
+        expect(rowLabels()).toEqual(['Old Locomotives Active:']);
+    });
+
     it('lists delivery counts before active counts within a fleet', () => {
         render(
             <LineStatsTable
@@ -82,7 +90,7 @@ describe('LineStatsTable', () => {
     });
 
     describe('static_data.json', () => {
-        const lines = ['Orange', 'Red', 'Green', 'Blue', 'Mattapan'] as const;
+        const lines = ['Orange', 'Red', 'Green', 'Blue', 'Mattapan', 'CR'] as const;
 
         it.each(lines)('%s Line fleets all fit the shared shape', (line) => {
             const { fleets } = staticData[line] as LineStatsData;
@@ -93,6 +101,7 @@ describe('LineStatsTable', () => {
                     expect([
                         'type',
                         'age',
+                        'unit',
                         'delivered',
                         'awaitingDelivery',
                         'active',

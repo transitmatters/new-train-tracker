@@ -5,16 +5,16 @@
     },
     "Red": {
         "fleets": [
-            { "type": "CRRC", "age": "new", "delivered": 68, "awaitingDelivery": 184 },
+            { "type": "CRRC", "age": "new", "delivered": 70, "awaitingDelivery": 182 },
             { "age": "old", "active": 150, "inactive": 2 }
         ],
         "programLink": "https://www.mbta.com/projects/red-line-program#cars"
     },
     "Green": {
         "fleets": [
-            { "type": "Type 10", "age": "new", "delivered": 0, "awaitingDelivery": 102 },
+            { "type": "Type 10", "age": "new", "delivered": 2, "awaitingDelivery": 100 },
             { "type": "Type 9", "age": "new", "active": 24, "inactive": 0 },
-            { "type": "Type 8", "age": "old", "active": 72, "inactive": 22 },
+            { "type": "Type 8", "age": "old", "active": 70, "inactive": 23 },
             { "type": "Type 7", "age": "old", "active": 84, "inactive": 19 }
         ],
         "programLink": "https://www.mbta.com/projects/green-line-type-10-vehicles"
@@ -25,13 +25,25 @@
     "Mattapan": {
         "fleets": [
             { "type": "Type 9", "age": "new", "delivered": 0, "awaitingDelivery": 24 },
-            { "type": "PCC", "age": "old", "active": 6, "inactive": 4 }
+            { "type": "PCC", "age": "old", "active": 7, "inactive": 3 }
         ],
         "programLink": "https://www.mbta.com/projects/mattapan-line-program"
+    },
+    "CR": {
+        "fleets": [
+            {
+                "age": "new",
+                "unit": "Electric Locomotives & BEMU Cars",
+                "delivered": 0,
+                "awaitingDelivery": 38
+            },
+            { "age": "old", "unit": "Locomotives", "active": 97, "inactive": 12 }
+        ],
+        "programLink": "https://www.mbta.com/projects/regional-rail-modernization-program"
     },
     "Sources": {
         "fleet_numbers": "http://roster.transithistory.org/",
         "carriage_ages": "http://roster.transithistory.org/"
     },
-    "Updated": "2026-07-18"
+    "Updated": "2026-12-22"
 }

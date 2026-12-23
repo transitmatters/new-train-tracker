@@ -11,12 +11,12 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import logo from '../../images/logo.svg';
 import { DonateCard } from '../DonateCard';
 import { Footer } from '../Footer';
-import { About, AboutHeading } from './About';
 import { CategoryFilter, GroupFilter } from './Filters';
 import { LineMap } from './LineMap';
 import { LINE_TITLES, pluralizeTrains } from './names';
 import { Sheet } from './Sheet';
 import { Snowfall } from './Snowfall';
+import { Stats, StatsHeading } from './Stats';
 import { TrainDetails, TrainHeading } from './TrainDetails';
 import { TrainList } from './TrainList';
 import { countTrains, useLineView } from './useLineView';
@@ -53,7 +53,7 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
     const isDesktop = useMediaQuery(DESKTOP);
     const isShowingAllGroups = useMediaQuery(WIDE);
     const { view, groups, goToLine, counts } = useLineView({ ...props, isShowingAllGroups });
-    const [isAboutOpen, setIsAboutOpen] = useState(false);
+    const [isStatsOpen, setIsStatsOpen] = useState(false);
     const [isPanelClosed, setIsPanelClosed] = useState(readPanelClosed);
     const togglePanel = (isClosed: boolean) => {
         setIsPanelClosed(isClosed);
@@ -67,16 +67,16 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
             ? commuterRailGroups.filter((group) => countTrains(group.line, view.api) > 0)
             : [];
     const closeTrain = () => view.onSelectTrain(undefined);
-    const openAbout = () => {
+    const openStats = () => {
         closeTrain();
-        setIsAboutOpen(true);
+        setIsStatsOpen(true);
     };
 
-    // Only one sheet at a time: a train that's tapped takes the place of About
+    // Only one sheet at a time: a train that's tapped takes the place of the stats
     const hasSelectedTrain = !!selectedTrain;
     useEffect(() => {
         if (hasSelectedTrain) {
-            setIsAboutOpen(false);
+            setIsStatsOpen(false);
         }
     }, [hasSelectedTrain]);
 
@@ -101,8 +101,8 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                     <button
                         type="button"
                         className="app-icon-button"
-                        aria-label="About New Train Tracker"
-                        onClick={openAbout}
+                        aria-label={`Stats for ${LINE_TITLES[line.name]}`}
+                        onClick={openStats}
                     >
                         <Info className="app-icon" />
                     </button>
@@ -187,12 +187,12 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                 {selectedTrain && <TrainDetails listed={selectedTrain} />}
             </Sheet>
             <Sheet
-                label="About"
-                isOpen={isAboutOpen}
-                onClose={() => setIsAboutOpen(false)}
-                header={<AboutHeading onClose={() => setIsAboutOpen(false)} />}
+                label="Stats"
+                isOpen={isStatsOpen}
+                onClose={() => setIsStatsOpen(false)}
+                header={<StatsHeading lineName={line.name} onClose={() => setIsStatsOpen(false)} />}
             >
-                <About lineName={line.name} />
+                <Stats lineName={line.name} />
             </Sheet>
         </div>
     );

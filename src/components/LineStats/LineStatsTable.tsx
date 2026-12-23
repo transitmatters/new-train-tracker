@@ -3,6 +3,8 @@ export interface FleetStats {
     type?: string;
     // Omit when a line has only one fleet and nothing to compare it to (e.g. Blue)
     age?: 'new' | 'old';
+    // What's being counted, if not train cars
+    unit?: string;
     // Use delivered/awaitingDelivery while a fleet is still arriving, then active/inactive
     delivered?: number;
     awaitingDelivery?: number;
@@ -45,7 +47,7 @@ const FleetRows: React.FC<{ fleet: FleetStats }> = ({ fleet }) => (
                                 <span className="train-type-text">{fleet.type}</span>{' '}
                             </>
                         )}
-                        Train Cars {label}:
+                        {fleet.unit ?? 'Train Cars'} {label}:
                     </td>
                     <td className="stat-count">{count}</td>
                 </tr>

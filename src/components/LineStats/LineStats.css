@@ -4,14 +4,6 @@
     width: 100%;
 }
 
-summary {
-    margin-bottom: var(--space-md);
-}
-
-details summary { 
-    cursor: pointer;
-  }
-
 .stats-table {
     margin: 0 auto;
     max-width: 100%;
@@ -28,8 +20,8 @@ td:nth-child(1) {
     text-align: left;
 }
 
-td:nth-child(2) { 
-    text-align: right; 
+td:nth-child(2) {
+    text-align: right;
 }
 
 .updated {

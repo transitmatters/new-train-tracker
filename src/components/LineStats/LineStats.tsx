@@ -5,18 +5,17 @@ import { LineStatsData, LineStatsTable } from './LineStatsTable';
 import './LineStats.css';
 
 interface Props {
-    line: Exclude<LineName, 'CR'>;
+    line: LineName;
 }
 
 export const LineStats: React.FunctionComponent<Props> = ({ line }) => {
     // JSON imports type `age` as string, so narrow it to the fleet shape here
-    const lineStats = stats[line] as LineStatsData | undefined;
+    const lineStats = stats[line] as LineStatsData;
 
     return (
-        <details className="stats-container">
-            <summary className="stats-title">Stats for {line} Line</summary>
-            {lineStats && <LineStatsTable stats={lineStats} />}
+        <div className="stats-container">
+            <LineStatsTable stats={lineStats} />
             <LastUpdatedStats stats={stats} />
-        </details>
+        </div>
     );
 };
