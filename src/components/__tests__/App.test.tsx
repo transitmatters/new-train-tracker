@@ -117,7 +117,7 @@ describe('App', () => {
         expect(container.querySelector('.train.tracked')).toBeNull();
     });
 
-    it('puts away the About sheet for a train that was tapped, and the other way round', async () => {
+    it('puts away the stats sheet for a train that was tapped, and the other way round', async () => {
         mockApi([orangeTrain]);
         const { container } = renderWithProviders(<App />, {
             route: '/?line=Orange&category=vehicles',
@@ -128,14 +128,31 @@ describe('App', () => {
                 sheet.getAttribute('aria-label')
             );
 
-        await user.click(await screen.findByRole('button', { name: 'About New Train Tracker' }));
-        expect(openSheets()).toEqual(['About']);
+        await user.click(await screen.findByRole('button', { name: 'Stats for Orange Line' }));
+        expect(openSheets()).toEqual(['Stats']);
 
         await openTrain(container);
         expect(openSheets()).toEqual(['Train details']);
 
-        await user.click(screen.getByRole('button', { name: 'About New Train Tracker' }));
-        expect(openSheets()).toEqual(['About']);
+        await user.click(screen.getByRole('button', { name: 'Stats for Orange Line' }));
+        expect(openSheets()).toEqual(['Stats']);
+    });
+
+    it.each([
+        ['Orange', 'Orange Line', 'New CRRC Train Cars Active:'],
+        ['CR', 'Commuter Rail', 'Old Locomotives Active:'],
+    ])('shows the %s stats straight away from the info icon', async (line, title, label) => {
+        mockApi([orangeTrain]);
+        renderWithProviders(<App />, { route: `/?line=${line}&category=vehicles` });
+
+        await userEvent
+            .setup({ advanceTimers: jest.advanceTimersByTime })
+            .click(await screen.findByRole('button', { name: `Stats for ${title}` }));
+
+        const sheet = within(screen.getByRole('region', { name: 'Stats' }));
+        expect(sheet.getByRole('heading', { name: `${title} stats` })).toBeInTheDocument();
+        expect(sheet.getByRole('cell', { name: label })).toBeVisible();
+        expect(sheet.queryByText(/Built by volunteers/)).not.toBeInTheDocument();
     });
 
     it('switches lines from the tabs', async () => {
