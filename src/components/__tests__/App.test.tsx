@@ -230,6 +230,43 @@ describe('App', () => {
         expect(screen.queryByRole('button', { name: 'Pride' })).not.toBeInTheDocument();
     });
 
+    describe('the Commuter Rail tab count', () => {
+        const commuterRail = [
+            holidayTrain,
+            { ...holidayTrain, vehicleId: '1700', label: '1700', isHolidayCar: false },
+        ];
+
+        it.each([
+            ['Old', '2 trains'],
+            ['New', '0 trains'],
+            ['Pride', '0 trains'],
+            ['Holiday', '1 train'],
+        ])('follows the %s filter on a subway line', async (filter, expected) => {
+            mockApi([orangeTrain], {}, commuterRail);
+            renderWithProviders(<App />, { route: '/?line=Orange&category=vehicles' });
+            const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+            // Loaded first, since the count is also 0 until then
+            const tab = await screen.findByRole('button', { name: 'Commuter Rail, 2 trains' });
+
+            await user.click(screen.getByRole('button', { name: filter }));
+
+            expect(tab).toHaveAccessibleName(`Commuter Rail, ${expected}`);
+        });
+
+        it('matches the page once it is open, which shows every train', async () => {
+            mockApi([], {}, commuterRail);
+            renderWithProviders(<App />, { route: '/?line=CR&category=new_vehicles' });
+
+            expect(
+                await screen.findByRole('button', { name: 'Commuter Rail, 2 trains' })
+            ).toHaveAttribute('aria-current', 'page');
+            expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
+                'aria-pressed',
+                'true'
+            );
+        });
+    });
+
     it('stays on the part of the Commuter Rail it opened on when its trains finish', async () => {
         const routes = mockApi([]);
         const { container } = renderCommuterRail();
