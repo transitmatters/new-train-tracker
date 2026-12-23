@@ -1,9 +1,9 @@
 /*
 The whole page: tabs for the lines, a map, and a sheet for the train you tap. Wide screens also get
-a panel listing the trains. The tabs are at the top because phone browsers put their own toolbar at
-the bottom.
+a panel listing the trains, which phones get in a sheet instead. The tabs are at the top because
+phone browsers put their own toolbar at the bottom.
 */
-import { Info, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Info, List, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 
 import { commuterRailGroups } from '../../commuterRail';
@@ -18,7 +18,7 @@ import { Sheet } from './Sheet';
 import { Snowfall } from './Snowfall';
 import { Stats, StatsHeading } from './Stats';
 import { TrainDetails, TrainHeading } from './TrainDetails';
-import { TrainList } from './TrainList';
+import { TrainList, TrainListHeading } from './TrainList';
 import { countTrains, useLineView } from './useLineView';
 import './app.css';
 
@@ -53,30 +53,33 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
     const isDesktop = useMediaQuery(DESKTOP);
     const isShowingAllGroups = useMediaQuery(WIDE);
     const { view, groups, goToLine, counts } = useLineView({ ...props, isShowingAllGroups });
-    const [isStatsOpen, setIsStatsOpen] = useState(false);
+    const [openSheet, setOpenSheet] = useState<'stats' | 'trains'>();
     const [isPanelClosed, setIsPanelClosed] = useState(readPanelClosed);
     const togglePanel = (isClosed: boolean) => {
         setIsPanelClosed(isClosed);
         writePanelClosed(isClosed);
     };
     const { selectedTrain, line } = view;
-    // A train's details open in the sidebar, so it opens for them even when the list is closed
-    const hasPanel = isDesktop && (!isPanelClosed || !!selectedTrain);
+    // A train's details and the stats open in the sidebar, so it opens for them even when the list
+    // is closed, and the map moves over
+    const hasPanel = isDesktop && (!isPanelClosed || !!selectedTrain || openSheet === 'stats');
     const visibleGroups =
         isShowingAllGroups && line.name === 'CR' && view.status === 'ready'
             ? commuterRailGroups.filter((group) => countTrains(group.line, view.api) > 0)
             : [];
     const closeTrain = () => view.onSelectTrain(undefined);
-    const openStats = () => {
+    const closeSheet = () => setOpenSheet(undefined);
+    const showSheet = (sheet: 'stats' | 'trains') => {
         closeTrain();
-        setIsStatsOpen(true);
+        setOpenSheet(sheet);
     };
+    const hasTrains = view.status === 'ready' && view.count > 0;
 
-    // Only one sheet at a time: a train that's tapped takes the place of the stats
+    // Only one sheet at a time: a train that's tapped takes the place of the stats or the list
     const hasSelectedTrain = !!selectedTrain;
     useEffect(() => {
         if (hasSelectedTrain) {
-            setIsStatsOpen(false);
+            setOpenSheet(undefined);
         }
     }, [hasSelectedTrain]);
 
@@ -102,7 +105,7 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                         type="button"
                         className="app-icon-button"
                         aria-label={`Stats for ${LINE_TITLES[line.name]}`}
-                        onClick={openStats}
+                        onClick={() => showSheet('stats')}
                     >
                         <Info className="app-icon" />
                     </button>
@@ -126,8 +129,25 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                         </button>
                     ))}
                 </nav>
-                <CategoryFilter view={view} />
-                {!isDesktop && <GroupFilter view={view} />}
+                {isDesktop ? (
+                    <CategoryFilter view={view} />
+                ) : (
+                    <>
+                        <div className="app-controls">
+                            <CategoryFilter view={view} />
+                            <button
+                                type="button"
+                                className="app-list-open"
+                                aria-label="Show the list of trains"
+                                disabled={!hasTrains}
+                                onClick={() => showSheet('trains')}
+                            >
+                                <List className="app-icon" />
+                            </button>
+                        </div>
+                        <GroupFilter view={view} />
+                    </>
+                )}
             </header>
             {view.category === 'holiday' && <Snowfall />}
             <main className="app-scroll" data-selected={!!selectedTrain}>
@@ -170,9 +190,7 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
                             <PanelRightClose className="app-icon" />
                         </button>
                     </div>
-                    {view.status === 'ready' && view.count > 0 && (
-                        <TrainList view={view} groups={groups} />
-                    )}
+                    {hasTrains && <TrainList view={view} groups={groups} />}
                 </aside>
             )}
             <DonateCard />
@@ -188,12 +206,22 @@ export const Tracker: React.FC<TrackerProps> = (props) => {
             </Sheet>
             <Sheet
                 label="Stats"
-                isOpen={isStatsOpen}
-                onClose={() => setIsStatsOpen(false)}
-                header={<StatsHeading lineName={line.name} onClose={() => setIsStatsOpen(false)} />}
+                isOpen={openSheet === 'stats'}
+                onClose={closeSheet}
+                header={<StatsHeading lineName={line.name} onClose={closeSheet} />}
             >
                 <Stats lineName={line.name} />
             </Sheet>
+            {!isDesktop && (
+                <Sheet
+                    label="Trains"
+                    isOpen={openSheet === 'trains' && hasTrains}
+                    onClose={closeSheet}
+                    header={<TrainListHeading view={view} onClose={closeSheet} />}
+                >
+                    <TrainList view={view} groups={groups} />
+                </Sheet>
+            )}
         </div>
     );
 };
