@@ -28,6 +28,10 @@ td:nth-child(2) {
     font-size: smaller;
 }
 
+.updated-source {
+    white-space: nowrap;
+}
+
 .train-type-text {
     text-align: center;
     font-variant: all-small-caps;
