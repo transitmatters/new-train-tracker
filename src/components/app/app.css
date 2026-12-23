@@ -99,6 +99,31 @@
     color: var(--app-ink);
 }
 
+/* The filters, with the button for the list of trains beside them on phones */
+.app-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.app-controls .app-segments {
+    flex: 1;
+}
+
+.app .app-list-open {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 100px;
+    background: rgba(0, 0, 0, 0.32);
+}
+
+.app .app-list-open:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* Map */
 .app-scroll {
     flex: 1;
@@ -114,8 +139,9 @@
     padding-bottom: 23rem;
 }
 
+/* Clear of the header, at its tallest (Commuter Rail) */
 html {
-    scroll-padding-top: 10rem;
+    scroll-padding-top: calc(13rem + 48px);
 }
 
 html:has(.app-scroll[data-selected='true']) {
@@ -171,8 +197,7 @@ html:has(.app-scroll[data-selected='true']) {
 .app-top {
     --app-brand-height: 48px;
     position: sticky;
-    /* The logo scrolls away, and the controls stay */
-    top: calc(-1 * var(--app-brand-height));
+    top: 0;
     z-index: 2;
     display: flex;
     flex-direction: column;
@@ -576,9 +601,7 @@ html:has(.app-scroll[data-selected='true']) {
 
 /* Stats */
 .app-stats {
-    display: grid;
-    gap: 1rem;
-    padding: 0.25rem 1rem;
+    padding: 0 1rem;
 }
 
 .app-stats a {
@@ -890,6 +913,8 @@ html:has(.app-scroll[data-selected='true']) {
     }
 
     .app-top {
+        /* There's little height to spare, so the logo scrolls away and the controls stay */
+        top: calc(-1 * var(--app-brand-height));
         flex-flow: row wrap;
         align-items: center;
     }

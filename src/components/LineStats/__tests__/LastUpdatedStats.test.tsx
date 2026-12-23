@@ -5,8 +5,8 @@ describe('LastUpdatedStats', () => {
     // jest.config.js pins TZ to America/New_York, where parsing a date-only
     // string as UTC midnight would show the previous day.
     it.each([
-        ['2026-07-18', 'Sat Jul 18 2026'], // EDT
-        ['2026-01-01', 'Thu Jan 01 2026'], // EST, and a year boundary
+        ['2026-07-18', 'Updated Jul 18, 2026'], // EDT
+        ['2026-01-01', 'Updated Jan 1, 2026'], // EST, and a year boundary
     ])('shows %s as %s', (updated, expected) => {
         render(
             <LastUpdatedStats

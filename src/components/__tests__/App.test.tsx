@@ -80,6 +80,7 @@ describe('App', () => {
             value: () => ({ x: 0, y: 0, width: 10, height: 10 }),
         });
         Element.prototype.scrollIntoView = jest.fn();
+        document.elementsFromPoint = () => [];
         window.scrollTo = jest.fn();
     });
 
@@ -138,9 +139,77 @@ describe('App', () => {
         expect(openSheets()).toEqual(['Stats']);
     });
 
+    it('opens the sidebar for the stats on desktop when the list of trains is closed', async () => {
+        const { matchMedia } = window;
+        jest.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+            ...matchMedia(query),
+            matches: query.includes('min-width'),
+        }));
+        window.localStorage.setItem('ntt:panel-closed', 'true');
+        mockApi([orangeTrain]);
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const app = container.querySelector('.app');
+        expect(app).toHaveAttribute('data-panel', 'closed');
+
+        await user.click(screen.getByRole('button', { name: 'Stats for Orange Line' }));
+        expect(app).toHaveAttribute('data-panel', 'open');
+
+        const stats = within(screen.getByRole('region', { name: 'Stats' }));
+        await user.click(stats.getByRole('button', { name: 'Close' }));
+        expect(app).toHaveAttribute('data-panel', 'closed');
+        window.localStorage.removeItem('ntt:panel-closed');
+    });
+
+    it('goes through the trains in the same place with each tap', async () => {
+        const trains = ['O-1', 'O-2', 'O-3'].map((vehicleId, index) => ({
+            ...orangeTrain,
+            vehicleId,
+            label: `140${index}`,
+            tripId: `t${index}`,
+        }));
+        mockApi(trains);
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+        await waitFor(() => expect(container.querySelectorAll('.train')).toHaveLength(3));
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const markers = [...container.querySelectorAll('.train')].reverse();
+        document.elementsFromPoint = () => markers;
+        const tapped: (string | null | undefined)[] = [];
+
+        for (let tap = 0; tap < 4; tap++) {
+            // The browser always gives the tap to the one on top
+            await user.click(markers[0]);
+            tapped.push(container.querySelector('.train.tracked')?.getAttribute('data-vehicle-id'));
+        }
+
+        expect(tapped).toEqual(['O-3', 'O-2', 'O-1', 'O-3']);
+    });
+
+    it('opens the list of trains on a phone, and closes it for the one picked', async () => {
+        mockApi([orangeTrain]);
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+        await waitFor(() => expect(container.querySelector('.train')).toBeInTheDocument());
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+
+        await user.click(screen.getByRole('button', { name: 'Show the list of trains' }));
+        const list = screen.getByRole('region', { name: 'Trains' });
+        expect(list).toHaveClass('is-open');
+
+        await user.click(within(list).getByRole('button', { name: /At Oak Grove/ }));
+        expect(list).not.toHaveClass('is-open');
+        expect(screen.getByRole('region', { name: 'Train details' })).toHaveClass('is-open');
+        expect(container.querySelector('.train.tracked')).toBeInTheDocument();
+    });
+
     it.each([
-        ['Orange', 'Orange Line', 'New CRRC Train Cars Active:'],
-        ['CR', 'Commuter Rail', 'Old Locomotives Active:'],
+        ['Orange', 'Orange Line', 'CRRC train cars New'],
+        ['CR', 'Commuter Rail', 'Locomotives Old'],
     ])('shows the %s stats straight away from the info icon', async (line, title, label) => {
         mockApi([orangeTrain]);
         renderWithProviders(<App />, { route: `/?line=${line}&category=vehicles` });
@@ -151,7 +220,7 @@ describe('App', () => {
 
         const sheet = within(screen.getByRole('region', { name: 'Stats' }));
         expect(sheet.getByRole('heading', { name: `${title} stats` })).toBeInTheDocument();
-        expect(sheet.getByRole('cell', { name: label })).toBeVisible();
+        expect(sheet.getByRole('heading', { name: label })).toBeVisible();
         expect(sheet.queryByText(/Built by volunteers/)).not.toBeInTheDocument();
     });
 

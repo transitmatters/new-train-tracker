@@ -1,53 +1,80 @@
-.stats-container {
-    text-align: center;
-    box-sizing: border-box;
-    width: 100%;
+.fleet {
+    padding: 0.875rem 0;
 }
 
-.stats-table {
-    margin: 0 auto;
-    max-width: 100%;
-    min-width: min(300px, 100%);
-    text-align: center;
+.fleet + .fleet {
+    border-top: 1px solid var(--app-hairline);
 }
 
-.td {
-    margin: 0;
-    font-size: 0.8rem;
+.fleet h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 1.0625rem;
+    font-weight: 800;
 }
 
-td:nth-child(1) {
-    text-align: left;
+.fleet-age {
+    flex: none;
+    font-size: 0.875rem;
+    color: var(--app-ink-soft);
 }
 
-td:nth-child(2) {
-    text-align: right;
+/* The same green as in the list of trains */
+.fleet-age.is-new {
+    color: #00704a;
 }
 
-.updated {
-    font-size: smaller;
+.fleet-bar {
+    height: 0.5rem;
+    margin-top: 0.5rem;
+    border-radius: 100px;
+    overflow: hidden;
+    background: var(--app-hairline);
 }
 
-.updated-source {
-    white-space: nowrap;
+.fleet-bar span {
+    display: block;
+    height: 100%;
+    background: var(--line-color);
 }
 
-.train-type-text {
-    text-align: center;
-    font-variant: all-small-caps;
+.fleet dl {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.375rem;
 }
 
-/* Space between fleets, which used to be a <br /> inside the Green Line's table */
-.stats-table tbody + tbody tr:first-child td {
-    padding-top: var(--space-md);
+/* The count reads first, but its label has to come first in the markup */
+.fleet dl div {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 0.375rem;
 }
 
-.stat-count {
-    text-align: center;
-    font-weight: bold;
+.fleet dt {
+    font-size: 0.9375rem;
+    color: var(--app-ink-soft);
 }
 
-.program-link {
-    text-align: center !important;
-    font-size: smaller;
+.fleet dd {
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.stats-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 1rem;
+    border-top: 1px solid var(--app-hairline);
+    font-size: 0.875rem;
+}
+
+.stats-footer p {
+    color: var(--app-ink-soft);
 }

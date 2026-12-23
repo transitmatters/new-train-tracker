@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { MouseEvent, useState, useEffect } from 'react';
 import classNames from 'classnames';
 import { Spring } from 'react-spring/renderprops';
 
@@ -26,17 +26,22 @@ const ARROWHEAD_POINTS = [
     .map(([x, y]) => `${x},${y}`)
     .join(' ');
 
+export const getTrainElementId = ({ vehicleId }: Train) => `train-${vehicleId}`;
+
 export const TrainDisplay = ({
     train,
     route,
     colors,
     onSelect,
+    onTap,
     isSelected,
 }: {
     train: Train;
     route: Route;
     colors: Color;
     onSelect: (train: Train) => void;
+    // A tap can be meant for another train in the same place, so it's up to the map
+    onTap: (event: MouseEvent, train: Train) => void;
     isSelected: boolean;
 }) => {
     const { direction, isPrideCar } = train;
@@ -194,12 +199,14 @@ export const TrainDisplay = ({
                 return (
                     <>
                         <g
+                            id={getTrainElementId(train)}
+                            data-vehicle-id={train.vehicleId}
                             className={classNames('train', isSelected && 'tracked')}
                             tabIndex={0}
                             role="listitem"
                             ref={setElement}
                             transform={`translate(${x}, ${y}) rotate(${correctedTheta})`}
-                            onClick={() => onSelect(train)}
+                            onClick={(event) => onTap(event, train)}
                             onKeyDown={(event) => {
                                 if (event.key === 'Enter') {
                                     onSelect(train);

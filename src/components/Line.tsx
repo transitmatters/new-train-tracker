@@ -1,13 +1,14 @@
 import classNames from 'classnames';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { MouseEvent, useLayoutEffect, useMemo, useState } from 'react';
 
 import { renderTextTrainlabel } from '../labels';
 import { prerenderLine } from '../prerender';
 
 import { MBTAApiReady } from '../hooks/useMbtaApi';
 import { Color, Pair, StationPositions, Line as TLine, Train } from '../types';
-import { TrainDisplay } from './TrainDisplay';
+import { TrainDisplay, getTrainElementId } from './TrainDisplay';
 import { TrainErrorBoundary } from './TrainErrorBoundary';
+import { getTrainIdsAtPoint, pickTrainFromStack } from './trainStack';
 import { abbreviateStationNameForMap, getRouteColor, getTrainRoutePairsForLine } from './util';
 
 interface LineProps {
@@ -63,8 +64,8 @@ export const Line: React.FC<LineProps> = ({ api, line, onSelectTrain, selectedTr
     );
 
     const trainRoutePairs = getTrainRoutePairsForLine(trainsByRoute, routes);
-    const focusedRouteId = trainRoutePairs.find(({ train }) => train.vehicleId === selectedTrainId)
-        ?.route.id;
+    const selectedPair = trainRoutePairs.find(({ train }) => train.vehicleId === selectedTrainId);
+    const focusedRouteId = selectedPair?.route.id;
     const sortedTrainRoutePairs = sortTrainRoutePairsByDistance(trainRoutePairs, stationPositions);
     const renderedStationLabelIds = new Set();
 
@@ -114,6 +115,20 @@ export const Line: React.FC<LineProps> = ({ api, line, onSelectTrain, selectedTr
             .flat();
     };
 
+    const handleTap = (event: MouseEvent, tappedTrain: Train) => {
+        const ids = getTrainIdsAtPoint(event.clientX, event.clientY);
+        // The last one drawn is on top
+        const stack = sortedTrainRoutePairs
+            .map(({ train }) => train)
+            .filter(({ vehicleId }) => ids.has(vehicleId))
+            .reverse();
+        const pickedId = pickTrainFromStack(
+            stack.map(({ vehicleId }) => vehicleId),
+            selectedTrainId
+        );
+        onSelectTrain(stack.find(({ vehicleId }) => vehicleId === pickedId) ?? tappedTrain);
+    };
+
     const renderTrains = () => {
         return sortedTrainRoutePairs.map(({ train, route }) => (
             <TrainErrorBoundary
@@ -125,11 +140,19 @@ export const Line: React.FC<LineProps> = ({ api, line, onSelectTrain, selectedTr
                     route={route}
                     colors={colors}
                     onSelect={onSelectTrain}
+                    onTap={handleTap}
                     isSelected={train.vehicleId === selectedTrainId}
                 />
             </TrainErrorBoundary>
         ));
     };
+
+    // The selected train again, over any others in the same place. It's a copy so that the trains
+    // keep their order, which taps go through, and it lets those taps past.
+    const renderSelectedTrainOnTop = () =>
+        selectedPair && (
+            <use href={`#${getTrainElementId(selectedPair.train)}`} pointerEvents="none" />
+        );
 
     // The end of one line can be right where the focused line's names go (Newburyport, next to Rockport)
     const isBehindFocusedLabels = (routeId: string, pos: { x: number; y: number }) =>
@@ -218,6 +241,7 @@ export const Line: React.FC<LineProps> = ({ api, line, onSelectTrain, selectedTr
                 {renderLabelsForUnfocusedStations()}
                 {renderStationDots()}
                 {renderTrains()}
+                {renderSelectedTrainOnTop()}
                 {renderLabelsForFocusedStations()}
             </svg>
             {renderTrainsForScreenreader()}
