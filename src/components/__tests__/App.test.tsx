@@ -139,8 +139,8 @@ describe('App', () => {
     });
 
     it.each([
-        ['Orange', 'Orange Line', 'New CRRC Train Cars Active:'],
-        ['CR', 'Commuter Rail', 'Old Locomotives Active:'],
+        ['Orange', 'Orange Line', 'CRRC train cars New'],
+        ['CR', 'Commuter Rail', 'Locomotives Old'],
     ])('shows the %s stats straight away from the info icon', async (line, title, label) => {
         mockApi([orangeTrain]);
         renderWithProviders(<App />, { route: `/?line=${line}&category=vehicles` });
@@ -151,7 +151,7 @@ describe('App', () => {
 
         const sheet = within(screen.getByRole('region', { name: 'Stats' }));
         expect(sheet.getByRole('heading', { name: `${title} stats` })).toBeInTheDocument();
-        expect(sheet.getByRole('cell', { name: label })).toBeVisible();
+        expect(sheet.getByRole('heading', { name: label })).toBeVisible();
         expect(sheet.queryByText(/Built by volunteers/)).not.toBeInTheDocument();
     });
 

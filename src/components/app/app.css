@@ -576,9 +576,7 @@ html:has(.app-scroll[data-selected='true']) {
 
 /* Stats */
 .app-stats {
-    display: grid;
-    gap: 1rem;
-    padding: 0.25rem 1rem;
+    padding: 0 1rem;
 }
 
 .app-stats a {
