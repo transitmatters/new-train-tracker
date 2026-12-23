@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 
 import { commuterRailGroups } from '../../commuterRail';
 import { useCommuterRail } from '../../hooks/useCommuterRail';
+import { filterTrains } from '../../hooks/mbtaApi';
 import { MBTAApiReady, MBTAApiResponse } from '../../hooks/useMbtaApi';
 import { Line, LineName, VehicleCategory } from '../../types';
 import { getTrainRoutePairsForLine } from '../util';
@@ -133,6 +134,15 @@ export const useLineView = ({
         .flatMap(({ trains }) => trains)
         .find(({ train }) => train.vehicleId === selectedTrainId);
 
+    // The Commuter Rail page has no New, Old or Pride filters, so it shows every train for those. On
+    // the other lines' pages its tab follows the filter like the rest do, and none are new or pride.
+    const countCommuterRailTrains = (line: Line) => {
+        const trains = getTrainRoutePairsForLine(commuterRail.api.trainsByRoute, line.routes).map(
+            ({ train }) => train
+        );
+        return selectedLine.name === 'CR' ? trains.length : filterTrains(trains, category).length;
+    };
+
     const goToLine = (name: LineName) => {
         setSelectedTrainId(undefined);
         setSearchParams((params) => {
@@ -149,7 +159,9 @@ export const useLineView = ({
         counts: new Map(
             lines.map((line) => [
                 line.name,
-                countTrains(line, line.name === 'CR' ? commuterRail.api : getView(line).api),
+                line.name === 'CR'
+                    ? countCommuterRailTrains(line)
+                    : countTrains(line, getView(line).api),
             ])
         ),
     };
