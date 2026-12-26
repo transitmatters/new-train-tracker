@@ -65,6 +65,30 @@
     font-weight: 800;
 }
 
+.stats-faq {
+    border-top: 1px solid var(--app-hairline);
+    font-size: 0.9375rem;
+}
+
+.stats-faq summary {
+    padding: 0.875rem 0;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.stats-faq summary:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -3px;
+}
+
+.stats-faq[open] {
+    padding-bottom: 0.875rem;
+}
+
+.stats-faq p {
+    color: var(--app-ink-soft);
+}
+
 .stats-footer {
     display: flex;
     flex-wrap: wrap;
