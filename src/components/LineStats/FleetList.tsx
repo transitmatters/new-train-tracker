@@ -1,7 +1,6 @@
 export interface FleetStats {
-    // e.g. "Type 10" or "CRRC". Omit when the fleet has no single name.
+    // The model or builder, e.g. "Type 10" or "CRRC". Omit when the fleet has no single name.
     type?: string;
-    // Omit when a line has only one fleet and nothing to compare it to (e.g. Blue)
     age?: 'new' | 'old';
     // What's being counted, if not train cars
     unit?: string;
@@ -16,6 +15,8 @@ export interface LineStatsData {
     // Listed newest first
     fleets: FleetStats[];
     programLink?: string;
+    // A question riders are likely to have, with an answer they can open
+    faq?: { question: string; answer: string };
 }
 
 const STATS = [

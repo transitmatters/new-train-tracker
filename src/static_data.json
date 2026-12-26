@@ -6,7 +6,9 @@
     "Red": {
         "fleets": [
             { "type": "CRRC", "age": "new", "delivered": 70, "awaitingDelivery": 182 },
-            { "age": "old", "active": 150, "inactive": 2 }
+            { "type": "Bombardier", "age": "old", "active": 82, "inactive": 0 },
+            { "type": "UTDC", "age": "old", "active": 50, "inactive": 2 },
+            { "type": "Pullman-Standard", "age": "old", "active": 18, "inactive": 0 }
         ],
         "programLink": "https://www.mbta.com/projects/red-line-program#cars"
     },
@@ -20,7 +22,11 @@
         "programLink": "https://www.mbta.com/projects/green-line-type-10-vehicles"
     },
     "Blue": {
-        "fleets": [{ "active": 94, "inactive": 0 }]
+        "fleets": [{ "type": "Siemens", "age": "old", "active": 94, "inactive": 0 }],
+        "faq": {
+            "question": "Where are the new Blue Line cars?",
+            "answer": "The MBTA currently has no active program to replace the current Blue Line fleet."
+        }
     },
     "Mattapan": {
         "fleets": [

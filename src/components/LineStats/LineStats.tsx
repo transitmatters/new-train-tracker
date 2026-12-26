@@ -10,11 +10,17 @@ interface Props {
 
 export const LineStats: React.FunctionComponent<Props> = ({ line }) => {
     // JSON imports type `age` as string, so narrow it to the fleet shape here
-    const { fleets, programLink } = stats[line] as LineStatsData;
+    const { fleets, programLink, faq } = stats[line] as LineStatsData;
 
     return (
         <>
             <FleetList fleets={fleets} />
+            {faq && (
+                <details className="stats-faq">
+                    <summary>{faq.question}</summary>
+                    <p>{faq.answer}</p>
+                </details>
+            )}
             <footer className="stats-footer">
                 {programLink !== undefined && <a href={programLink}>About the new trains</a>}
                 <LastUpdatedStats stats={stats} />
