@@ -68,6 +68,15 @@ const mockApi = (trains: unknown[], lastSeen = {}, commuterRail: unknown[] = [ho
     return routes;
 };
 
+// Matches the media queries for a screen this wide, and tall enough for the desktop layout
+const mockScreenWidth = (width: number) => {
+    const { matchMedia } = window;
+    jest.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+        ...matchMedia(query),
+        matches: Number(query.match(/min-width: (\d+)px/)?.[1] ?? Infinity) <= width,
+    }));
+};
+
 const renderCommuterRail = () =>
     renderWithProviders(<App />, { route: '/?line=CR&category=vehicles' });
 
@@ -87,6 +96,7 @@ describe('App', () => {
     afterEach(() => {
         jest.useRealTimers();
         jest.restoreAllMocks();
+        window.localStorage.removeItem('ntt:panel-closed');
     });
 
     const openTrain = async (container: HTMLElement) => {
@@ -118,6 +128,20 @@ describe('App', () => {
         expect(container.querySelector('.train.tracked')).toBeNull();
     });
 
+    it('shows when the train that was tapped leaves next', async () => {
+        const routes = mockApi([orangeTrain]);
+        routes['/predictions/t1/place-ogmnl'] = { departure_time: '2026-12-18T07:05:00-05:00' };
+        const { container } = renderWithProviders(<App />, {
+            route: '/?line=Orange&category=vehicles',
+        });
+
+        const details = await openTrain(container);
+
+        expect((await details.findByText('Next departure')).nextSibling).toHaveTextContent(
+            /^7:05\sAM$/
+        );
+    });
+
     it('puts away the stats sheet for a train that was tapped, and the other way round', async () => {
         mockApi([orangeTrain]);
         const { container } = renderWithProviders(<App />, {
@@ -140,11 +164,7 @@ describe('App', () => {
     });
 
     it('opens the sidebar for the stats on desktop when the list of trains is closed', async () => {
-        const { matchMedia } = window;
-        jest.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-            ...matchMedia(query),
-            matches: query.includes('min-width'),
-        }));
+        mockScreenWidth(1280);
         window.localStorage.setItem('ntt:panel-closed', 'true');
         mockApi([orangeTrain]);
         const { container } = renderWithProviders(<App />, {
@@ -160,7 +180,61 @@ describe('App', () => {
         const stats = within(screen.getByRole('region', { name: 'Stats' }));
         await user.click(stats.getByRole('button', { name: 'Close' }));
         expect(app).toHaveAttribute('data-panel', 'closed');
-        window.localStorage.removeItem('ntt:panel-closed');
+    });
+
+    it('remembers on the next visit that the list beside the map was closed', async () => {
+        mockScreenWidth(1024);
+        mockApi([orangeTrain]);
+        const route = '/?line=Orange&category=vehicles';
+        const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+        const firstVisit = renderWithProviders(<App />, { route });
+
+        const panel = screen.getByRole('complementary', { name: 'Trains' });
+        expect(
+            await within(panel).findByRole('button', { name: /At Oak Grove/ })
+        ).toBeInTheDocument();
+        await user.click(within(panel).getByRole('button', { name: 'Hide the list of trains' }));
+        expect(panel).not.toBeInTheDocument();
+        firstVisit.unmount();
+
+        renderWithProviders(<App />, { route });
+        expect(screen.queryByRole('complementary', { name: 'Trains' })).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'Show the list of trains' }));
+        expect(screen.getByRole('complementary', { name: 'Trains' })).toBeInTheDocument();
+    });
+
+    it('can still close the list beside the map when storage is unavailable', async () => {
+        const blocked = () => {
+            throw new Error('Storage is blocked');
+        };
+        jest.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+        jest.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+        mockScreenWidth(1024);
+        mockApi([orangeTrain]);
+        renderWithProviders(<App />, { route: '/?line=Orange&category=vehicles' });
+
+        await userEvent
+            .setup({ advanceTimers: jest.advanceTimersByTime })
+            .click(screen.getByRole('button', { name: 'Hide the list of trains' }));
+
+        expect(screen.queryByRole('complementary', { name: 'Trains' })).not.toBeInTheDocument();
+    });
+
+    it('shows the parts of the Commuter Rail with trains side by side on a wide screen', async () => {
+        mockScreenWidth(1280);
+        const lowellTrain = { ...holidayTrain, vehicleId: '1700', route: 'CR-Lowell' };
+        mockApi([], {}, [holidayTrain, lowellTrain]);
+        const { container } = renderCommuterRail();
+
+        const oldColony = await screen.findByRole('region', { name: 'Old Colony' });
+        expect(oldColony.querySelectorAll('.train')).toHaveLength(1);
+        expect(
+            screen.getByRole('region', { name: 'Northside' }).querySelectorAll('.train')
+        ).toHaveLength(1);
+        // The third part has no trains, so it's left out
+        expect(container.querySelectorAll('.app-maps > section')).toHaveLength(2);
+        // Nothing to pick between when they're all here
+        expect(screen.queryByRole('button', { name: 'Old Colony' })).not.toBeInTheDocument();
     });
 
     it('goes through the trains in the same place with each tap', async () => {
