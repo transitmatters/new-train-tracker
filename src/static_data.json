@@ -37,14 +37,33 @@
     },
     "CR": {
         "fleets": [
+            { "type": "BEMU", "age": "new", "delivered": 0, "awaitingDelivery": 28 },
             {
+                "type": "Siemens",
                 "age": "new",
-                "unit": "Electric Locomotives & BEMU Cars",
+                "unit": "locomotives",
                 "delivered": 0,
-                "awaitingDelivery": 38
+                "awaitingDelivery": 20,
+                "note": "Only half of these are electric. The other half are diesel."
             },
-            { "age": "old", "unit": "Locomotives", "active": 97, "inactive": 12 }
+            { "type": "HSP-46", "age": "old", "unit": "locomotives", "active": 37, "inactive": 3 },
+            {
+                "type": "F40PH-3C",
+                "age": "old",
+                "unit": "locomotives",
+                "active": 37,
+                "inactive": 0
+            },
+            { "type": "GP40MC", "age": "old", "unit": "locomotives", "active": 21, "inactive": 4 }
         ],
+        "faq": {
+            "question": "Why is the MBTA ordering new diesel locomotives?",
+            "answer": "TransitMatters continues to push the MBTA to fully electrify the Commuter Rail fleet with Overhead Catenary System (OCS) - for more info check out our",
+            "link": {
+                "text": "Regional Rail campaign",
+                "url": "https://transitmatters.org/regional-rail"
+            }
+        },
         "programLink": "https://www.mbta.com/projects/regional-rail-modernization-program"
     },
     "Sources": {

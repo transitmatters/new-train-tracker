@@ -1,6 +1,6 @@
 {
     "name": "new-train-tracker",
-    "version": "3.2.0",
+    "version": "3.3.0",
     "description": "New Train Tracker by TransitMatters",
     "main": "index.tsx",
     "scripts": {

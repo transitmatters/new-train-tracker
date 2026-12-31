@@ -18,7 +18,15 @@ export const LineStats: React.FunctionComponent<Props> = ({ line }) => {
             {faq && (
                 <details className="stats-faq">
                     <summary>{faq.question}</summary>
-                    <p>{faq.answer}</p>
+                    <p>
+                        {faq.answer}
+                        {faq.link && (
+                            <>
+                                {' '}
+                                <a href={faq.link.url}>{faq.link.text}</a>.
+                            </>
+                        )}
+                    </p>
                 </details>
             )}
             <footer className="stats-footer">

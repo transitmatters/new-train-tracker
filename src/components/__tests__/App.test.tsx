@@ -283,7 +283,7 @@ describe('App', () => {
 
     it.each([
         ['Orange', 'Orange Line', 'CRRC train cars New'],
-        ['CR', 'Commuter Rail', 'Locomotives Old'],
+        ['CR', 'Commuter Rail', 'HSP-46 locomotives Old'],
     ])('shows the %s stats straight away from the info icon', async (line, title, label) => {
         mockApi([orangeTrain]);
         renderWithProviders(<App />, { route: `/?line=${line}&category=vehicles` });

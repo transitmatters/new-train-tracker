@@ -9,6 +9,8 @@ export interface FleetStats {
     awaitingDelivery?: number;
     active?: number;
     inactive?: number;
+    // Anything the counts don't make clear
+    note?: string;
 }
 
 export interface LineStatsData {
@@ -16,7 +18,12 @@ export interface LineStatsData {
     fleets: FleetStats[];
     programLink?: string;
     // A question riders are likely to have, with an answer they can open
-    faq?: { question: string; answer: string };
+    faq?: {
+        question: string;
+        answer: string;
+        // Ends the answer
+        link?: { text: string; url: string };
+    };
 }
 
 const STATS = [
@@ -60,6 +67,7 @@ const Fleet: React.FC<{ fleet: FleetStats }> = ({ fleet }) => {
                     </div>
                 ))}
             </dl>
+            {fleet.note && <p className="fleet-note">{fleet.note}</p>}
         </section>
     );
 };

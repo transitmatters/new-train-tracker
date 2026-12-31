@@ -26,6 +26,21 @@ describe('LineStats', () => {
         expect(screen.queryByText(/Where are the new/)).toBeNull();
     });
 
+    it('explains the new diesel locomotives, with a link to the Regional Rail campaign', async () => {
+        render(<LineStats line="CR" />);
+        expect(screen.getByText(/Only half of these are electric/)).toBeVisible();
+        const answer = screen.getByText(/fully electrify the Commuter Rail fleet/);
+        expect(answer).not.toBeVisible();
+
+        await userEvent.click(screen.getByText('Why is the MBTA ordering new diesel locomotives?'));
+        expect(answer).toBeVisible();
+        expect(answer).toHaveTextContent(/check out our Regional Rail campaign\.$/);
+        expect(screen.getByRole('link', { name: 'Regional Rail campaign' })).toHaveAttribute(
+            'href',
+            'https://transitmatters.org/regional-rail'
+        );
+    });
+
     it.each([
         [
             'Red',
@@ -37,7 +52,17 @@ describe('LineStats', () => {
             ],
         ],
         ['Blue', ['Siemens train carsOld']],
-    ] as const)('names the builder of every %s Line fleet', (line, names) => {
+        [
+            'CR',
+            [
+                'BEMU train carsNew',
+                'Siemens locomotivesNew',
+                'HSP-46 locomotivesOld',
+                'F40PH-3C locomotivesOld',
+                'GP40MC locomotivesOld',
+            ],
+        ],
+    ] as const)('names the builder or model of every %s Line fleet', (line, names) => {
         render(<LineStats line={line} />);
 
         expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(names);

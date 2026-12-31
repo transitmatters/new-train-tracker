@@ -88,6 +88,7 @@ describe('FleetList', () => {
                         'awaitingDelivery',
                         'active',
                         'inactive',
+                        'note',
                     ]).toContain(key)
                 );
             });
